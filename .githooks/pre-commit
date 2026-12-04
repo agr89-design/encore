@@ -1,0 +1,17 @@
+#!/bin/sh
+# Revisión antes de cada commit (fase 8). Se activa una vez por clon con:
+#   git config core.hooksPath .githooks
+# Si algo falla, no se hace el commit. Lo mismo se repite en GitHub Actions (.github/workflows/revision.yml).
+set -e
+
+echo "· gitleaks (cambios preparados)"
+gitleaks git --staged --redact --no-banner .
+
+cd app
+echo "· tipos"
+npm run -s typecheck
+echo "· tests"
+npm test --silent > /dev/null || { npm test; exit 1; }
+echo "· vulnerabilidades"
+npm run -s audit
+echo "Revisión en verde."

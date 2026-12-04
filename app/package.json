@@ -1,0 +1,40 @@
+{
+  "name": "encore",
+  "version": "1.0.0",
+  "main": "expo-router/entry",
+  "dependencies": {
+    "@expo-google-fonts/archivo": "0.4.2",
+    "@expo-google-fonts/big-shoulders-display": "0.2.3",
+    "@expo/metro-runtime": "58.0.17",
+    "expo": "58.0.24",
+    "expo-constants": "58.0.16",
+    "expo-font": "58.0.12",
+    "expo-linking": "58.0.17",
+    "expo-router": "58.0.31",
+    "expo-status-bar": "58.0.5",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "5.11.1",
+    "react-native-screens": "4.30.1",
+    "react-native-svg": "15.16.0",
+    "react-native-web": "0.21.4"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.0",
+    "typescript": "6.0.3"
+  },
+  "scripts": {
+    "start": "expo start",
+    "web": "expo start --web",
+    "android": "expo start --android",
+    "typecheck": "tsc --noEmit",
+    "audit": "node scripts/audit.mjs",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test src/**/*.test.ts"
+  },
+  "private": true,
+  "overrides": {
+    "minimatch": "11.0.8"
+  }
+}

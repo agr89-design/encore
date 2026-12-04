@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "Encore",
+    "slug": "encore",
+    "scheme": "encore",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0D0D0D",
+    "android": {
+      "package": "app.encore",
+      "allowBackup": false,
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font"
+    ]
+  }
+}

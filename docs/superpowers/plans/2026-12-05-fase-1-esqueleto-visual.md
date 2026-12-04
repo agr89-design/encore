@@ -38,7 +38,7 @@
 
 ---
 
-### Tarea 1: Proyecto Expo con tema, fuentes y barra inferior
+### Task 1 (Tarea 1): Proyecto Expo con tema, fuentes y barra inferior
 
 **Files:**
 - Create: `app/package.json`, `app/app.json`, `app/tsconfig.json`, `app/.gitignore` (copia del de Butaca), `app/scripts/audit.mjs` y `app/audit-excepciones.json` (copia de Butaca, con `[]`)
@@ -79,7 +79,7 @@ Expected: fondo negro, títulos en Big Shoulders en mayúsculas, la barra cambia
 
 ---
 
-### Tarea 2: Lógica pura (fechas, historia, estadísticas) con TDD
+### Task 2 (Tarea 2): Lógica pura (fechas, historia, estadísticas) con TDD
 
 **Files:**
 - Create: `app/src/lib/fechas.ts`, `app/src/lib/fechas.test.ts`
@@ -154,7 +154,7 @@ Expected: todo en verde.
 
 ---
 
-### Tarea 3: Datos de ejemplo e Inicio
+### Task 3 (Tarea 3): Datos de ejemplo e Inicio
 
 **Files:**
 - Create: `app/src/datos/ejemplo.ts`, `app/src/datos/ejemplo.test.ts`
@@ -185,7 +185,7 @@ Expected: se parece a «Inicio» del lienzo; 2020 no aparece en la lista; los ch
 
 ---
 
-### Tarea 4: Ficha de concierto con la entrada de papel
+### Task 4 (Tarea 4): Ficha de concierto con la entrada de papel
 
 **Files:**
 - Create: `app/src/components/Entrada.tsx`, `app/src/components/Estrellas.tsx`, `app/src/components/Cabecera.tsx`, `app/src/components/NoEncontrado.tsx`
@@ -208,7 +208,7 @@ Expected: se parece a «Ficha de concierto»; `/concierto/999` enseña «No enco
 
 ---
 
-### Tarea 5: Festival
+### Task 5 (Tarea 5): Festival
 
 **Files:**
 - Create: `app/src/app/festival/[id].tsx`
@@ -228,7 +228,7 @@ Expected: se parece a «Festival»; las pestañas cambian de día; `/festival/99
 
 ---
 
-### Tarea 6: Estadísticas («Todo» y «Por año»)
+### Task 6 (Tarea 6): Estadísticas («Todo» y «Por año»)
 
 **Files:**
 - Create: `app/src/components/Barras.tsx` (gráfica de barras con `react-native-svg` o `View`s)
@@ -255,7 +255,7 @@ Expected: se parecen a «Estadísticas» y «Tu año en directo»; cambiar de a�
 
 ---
 
-### Tarea 7: Importar, Perfil e icono apilado
+### Task 7 (Tarea 7): Importar, Perfil e icono apilado
 
 **Files:**
 - Create: `app/src/app/importar.tsx`, `app/src/components/IconoApilado.tsx`
@@ -281,7 +281,7 @@ Expected: se parecen a «Importar tu nota» y «Perfil y ajustes»; el icono se 
 
 ---
 
-### Tarea 8: Repaso final contra el lienzo
+### Task 8 (Tarea 8): Repaso final contra el lienzo
 
 **Files:**
 - Modify: lo que salga del repaso.
