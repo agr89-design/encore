@@ -418,3 +418,19 @@ Modelo: `conciertos.fecha` sigue siendo `date not null` y guarda el primer día 
 - [ ] **Paso 2: Implementar** y `npm test` + `npm run typecheck` en `app/`.
 - [ ] **Paso 3: Commit** `feat: buscar por ciudad o año y guardar con fecha aproximada`
 - La prueba en el navegador la hace el controlador (búsqueda por ciudad sin guardar) y Ale (guardado).
+
+## Ampliación: borrar un concierto (decidido por Ale el 05-12-2026)
+
+Si Ale se equivoca al añadir, tiene que poder borrar. Editar (artista, fecha y precisión, sala, ciudad, país, con quién) queda para la fase 5, dentro de la ficha completa. La base ya lo permite: `delete` concedido a `authenticated` con RLS «solo lo propio», y `canciones` y `concierto_acompanantes` se borran en cascada (los acompañantes se conservan).
+
+### Task 12: Borrar un concierto desde la ficha
+
+**Archivos:**
+- Modificar: `app/src/lib/datos.ts`, `app/src/app/concierto/[id].tsx`
+- Test: lo que sea lógica pura (p. ej. el texto de error) en `app/src/lib/conciertos.test.ts`; la pantalla se prueba en el navegador.
+
+**Interfaces:**
+- Produce: `borrarConcierto(id: string): Promise<void>` en `datos.ts`: `supabase.from('conciertos').delete().eq('id', id).select('id')`; si hay error o no se ha borrado exactamente una fila, lanza `Error('No se ha podido borrar. Inténtalo otra vez.')`.
+- Ficha (`concierto/[id].tsx`): al final, debajo de todo, un botón secundario «Borrar concierto». Al pulsarlo, en la misma pantalla (sin `Alert`, que no funciona en la web) aparece la confirmación «¿Borrar este concierto? No se puede deshacer.» con «Sí, borrar» y «Cancelar». Al confirmar: botón desactivado mientras borra (con guardia `useRef` contra doble pulsación), `borrarConcierto`, `recargar()` y volver a Inicio con `router.replace('/')`. Si falla, el mensaje bajo los botones y la ficha sigue igual. Vale igual para conciertos de la historia y próximos. Zonas táctiles ≥ 44 px; etiquetas accesibles claras.
+- [ ] **Paso 1:** `borrarConcierto` y la ficha. `npm test` y `npm run typecheck` en `app/`.
+- [ ] **Paso 2: Commit** `feat: borrar un concierto desde su ficha`

@@ -37,7 +37,7 @@ Diseño: `docs/superpowers/specs/2026-11-28-encore-design.md` · Pantallas: `DIS
 
 | Fase | Qué se construye | Hecho cuando |
 | --- | --- | --- |
-| 5 · Ficha y festivales | Ficha de concierto completa: valoración, favorito, nota, con quién fui y setlist con canciones favoritas. Festival con días y «¿A quién más viste?» para marcar conciertos. | Abres un festival importado, marcas los grupos que viste y cada uno aparece con su setlist. |
+| 5 · Ficha y festivales | Ficha de concierto completa: valoración, favorito, nota, con quién fui y setlist con canciones favoritas. Editar el concierto (artista, fecha y su precisión, sala, ciudad, país y con quién fui); borrar ya existe desde la fase 3. Festival con días y «¿A quién más viste?» para marcar conciertos. | Abres un festival importado, marcas los grupos que viste y cada uno aparece con su setlist. |
 | 6 · Estadísticas | Totales, conciertos por año, racha, con quién más, artistas más vistos y canciones que más has oído en directo. | Los números cuadran con tus datos reales (una prueba los recalcula). |
 | 7 · Próximos y copia | Pestaña Próximos, paso automático a la historia cuando llega la fecha, aviso local el día antes y exportar una copia (JSON y CSV). | Recibes el aviso de un concierto de prueba y el archivo exportado contiene todo. |
 | 7.5 · Tu año en directo | Pantalla «Por año» de Estadísticas y el resumen anual como historias (6 pantallas y cartel final que se guarda como imagen), con su aviso local el 15 de diciembre y el bloque en Inicio. | Con tus datos reales, el resumen de 2026 cuadra con Estadísticas y el cartel se guarda en la galería. |
