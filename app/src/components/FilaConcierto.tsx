@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import type { Concierto } from '../datos/tipos.ts';
 import { estrellas, fechaCorta, tamanoTitulo, textoValoracion } from '../lib/fechas.ts';
 import { COLORES, FUENTES } from '../theme/tokens.ts';
+import { FotoArtista } from './FotoArtista.tsx';
 import { Icono } from './Iconos.tsx';
 
 type Props = { concierto: Concierto; onPress?: () => void };
@@ -22,6 +23,7 @@ export function FilaConcierto({ concierto, onPress }: Props) {
         <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 13, lineHeight: 17, color: COLORES.accent }}>{dia}</Text>
         <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 13, lineHeight: 17, color: COLORES.accent }}>{mes}</Text>
       </View>
+      <FotoArtista artista={concierto.artista} tamano={48} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ fontFamily: FUENTES.tituloMedio, fontSize: tam, lineHeight: Math.round(tam * 1.05), color: COLORES.text, textTransform: 'uppercase' }}>{concierto.artista}</Text>
         <Text style={{ fontFamily: FUENTES.texto, fontSize: 13, lineHeight: 18, color: COLORES.muted }}>
