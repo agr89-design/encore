@@ -38,7 +38,7 @@ export default function Perfil() {
       </View>
 
       <Seccion titulo="Tus datos" />
-      <Fila titulo="Importar de tu nota" subtitulo="Pega el texto de Google Keep" onPress={() => router.push('/importar')} />
+      <Fila titulo="Importar de tu nota" onPress={() => router.push('/importar')} />
       <Fila titulo="Exportar una copia" subtitulo="Próximamente" />
 
       <Seccion titulo="Preferencias" />
@@ -64,7 +64,7 @@ function Seccion({ titulo }: { titulo: string }) {
   );
 }
 
-type FilaProps = { titulo: string; subtitulo: string; onPress?: () => void; final?: React.ReactNode; inicio?: React.ReactNode; sinBorde?: boolean };
+type FilaProps = { titulo: string; subtitulo?: string; onPress?: () => void; final?: React.ReactNode; inicio?: React.ReactNode; sinBorde?: boolean };
 
 /** Fila de ajustes. Sin `onPress` no es pulsable: no finge ser un botón. */
 function Fila({ titulo, subtitulo, onPress, final, inicio, sinBorde }: FilaProps) {
@@ -73,7 +73,7 @@ function Fila({ titulo, subtitulo, onPress, final, inicio, sinBorde }: FilaProps
       {inicio}
       <View style={{ flex: 1 }}>
         <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 16, lineHeight: 22, color: COLORES.text }}>{titulo}</Text>
-        <Text style={{ fontFamily: FUENTES.texto, fontSize: 13, lineHeight: 18, color: COLORES.muted }}>{subtitulo}</Text>
+        {subtitulo ? <Text style={{ fontFamily: FUENTES.texto, fontSize: 13, lineHeight: 18, color: COLORES.muted }}>{subtitulo}</Text> : null}
       </View>
       {final ?? (onPress ? <Text aria-hidden style={{ fontFamily: FUENTES.texto, fontSize: 18, color: COLORES.text }}>→</Text> : null)}
     </>
@@ -81,7 +81,7 @@ function Fila({ titulo, subtitulo, onPress, final, inicio, sinBorde }: FilaProps
   const estilo = { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 6, borderBottomWidth: sinBorde ? 0 : 1, borderBottomColor: COLORES.line } as const;
   if (onPress) {
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel={`${titulo}. ${subtitulo}`} onPress={onPress} style={estilo}>
+      <Pressable accessibilityRole="button" accessibilityLabel={subtitulo ? `${titulo}. ${subtitulo}` : titulo} onPress={onPress} style={estilo}>
         {contenido}
       </Pressable>
     );

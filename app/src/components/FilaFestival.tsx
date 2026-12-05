@@ -4,6 +4,7 @@ import type { Festival } from '../datos/tipos.ts';
 import { estrellas, fechaCorta, tamanoTitulo, textoValoracion } from '../lib/fechas.ts';
 import { COLORES, FUENTES } from '../theme/tokens.ts';
 import { ColumnaFecha } from './bloques.tsx';
+import { FotoArtista } from './FotoArtista.tsx';
 
 type Props = { festival: Festival; vistos: number; onPress?: () => void };
 
@@ -20,6 +21,8 @@ export function FilaFestival({ festival, vistos, onPress }: Props) {
       style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: COLORES.line }}
     >
       <ColumnaFecha fecha={festival.inicio} />
+      {/* Hueco del logo del festival; hasta tenerlo, sus iniciales. */}
+      <FotoArtista artista={festival.nombre} tamano={48} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ alignSelf: 'flex-start', backgroundColor: COLORES.line2, paddingHorizontal: 6, paddingVertical: 2, marginBottom: 4 }}>
           <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 11, letterSpacing: 1.5, color: COLORES.text }}>{etiqueta}</Text>
