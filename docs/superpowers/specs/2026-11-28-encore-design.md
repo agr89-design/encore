@@ -89,6 +89,9 @@ Las mismas que Butaca (ver `C:\Users\ale7j\Documents\Proyectos\Butaca\CLAUDE.md`
 - `✅` al principio marca que ya fuiste.
 - Acompañantes entre paréntesis, separados por `/` o por `,` (a veces mezclado, con o sin espacios).
 - Tras ` - ` puede venir un comentario libre (p. ej. quién tiene las entradas): va a la nota del concierto, no al nombre.
+- **Sin `✅` y con fecha futura:** próximo (p. ej. `Artista 08/01 (Persona1/Persona2) - Entradas Fever Persona3` bajo `2027`).
+- **Sin `✅` y con fecha ya pasada:** concierto al que no fuiste (cancelado o vendido). No entra en tu historia; el resumen lo lista aparte para que Ale confirme.
+- **Festivales:** en la nota solo está el nombre; los conciertos que viste dentro se añaden después a mano (encaja con «los festivales se importan vacíos», sección 10). Sin IA, el analizador por reglas no distingue un festival de un artista: si setlist.fm no lo resuelve, queda «a revisar».
 - El nombre puede ser una abreviatura o ir junto (`HDLR`, `BarryB`): la búsqueda en setlist.fm puede no encontrarlo y entonces queda «a revisar» para que Ale elija el artista.
 
 Importar dos veces no debe duplicar: un concierto con el mismo artista y fecha se considera el mismo.
