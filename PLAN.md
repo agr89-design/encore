@@ -16,10 +16,10 @@ Diseño: `docs/superpowers/specs/2026-11-28-encore-design.md` · Pantallas: `DIS
 ## Fase 0 · Preparación (una vez)
 
 - [x] Decidir dónde vive el código (repositorio) y hacer `git init` → https://github.com/agr89-design/encore
-- [ ] Node 22 instalado (ya lo tienes por Butaca)
-- [ ] Crear un proyecto nuevo de Supabase para Encore (separado de Butaca)
-- [ ] Pedir la API key de setlist.fm (https://api.setlist.fm, uso no comercial)
-- [ ] Decidir si se reutiliza la clave de Anthropic de Butaca o se crea una propia, con su límite de gasto
+- [x] Node instalado (v26, ya lo tenías por Butaca)
+- [x] Crear un proyecto nuevo de Supabase para Encore (separado de Butaca) → `encore`, región eu-west-1 (Irlanda), plan Free; Data API activa, sin permisos automáticos en tablas nuevas, RLS automático
+- [x] Pedir la API key de setlist.fm (https://api.setlist.fm, uso no comercial) → guardada por Ale
+- [x] Clave de Anthropic propia para Encore (workspace `Encore`, límite de 5 €/mes) → guardada por Ale
 
 **Hecho cuando:** la carpeta está lista y tienes las dos claves guardadas (sin pegarlas en el chat).
 

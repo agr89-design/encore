@@ -74,7 +74,22 @@ Las mismas que Butaca (ver `C:\Users\ale7j\Documents\Proyectos\Butaca\CLAUDE.md`
 3. Para cada concierto se busca en setlist.fm por artista y fecha: si aparece, se rellenan la sala, la ciudad y el setlist.
 4. Antes de guardar, Ale ve un resumen: cuántos conciertos, festivales y próximos ha encontrado, cuántas líneas quedan por revisar, y un detalle línea a línea.
 5. Lo que no se entiende o no se empareja se guarda como «sin emparejar» y aparece como aviso en Inicio hasta que se resuelve a mano.
-6. **Sin IA** (clave quitada o límite agotado): un analizador por reglas que entiende el formato «nombre - fecha - con X y Y»; lo que no encaje, a revisar.
+6. **Sin IA** (clave quitada o límite agotado): un analizador por reglas que entiende el formato real de la nota (abajo); lo que no encaje, a revisar.
+
+**Formato real de la nota (visto el 05-12-2026):**
+
+```
+2026
+✅ Artista 09/01 (Persona1/Persona2/Persona3)
+✅ Artista 27/03 (Persona1, Persona2, Persona3)
+✅ Artista 16/05 (Persona1/Persona2) - Entradas Persona1 Wallet
+```
+
+- Una línea con solo el año (`2026`) abre el bloque; las fechas de debajo son `DD/MM` sin año, así que el año sale de esa cabecera.
+- `✅` al principio marca que ya fuiste.
+- Acompañantes entre paréntesis, separados por `/` o por `,` (a veces mezclado, con o sin espacios).
+- Tras ` - ` puede venir un comentario libre (p. ej. quién tiene las entradas): va a la nota del concierto, no al nombre.
+- El nombre puede ser una abreviatura o ir junto (`HDLR`, `BarryB`): la búsqueda en setlist.fm puede no encontrarlo y entonces queda «a revisar» para que Ale elija el artista.
 
 Importar dos veces no debe duplicar: un concierto con el mismo artista y fecha se considera el mismo.
 
