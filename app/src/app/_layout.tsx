@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { HistoriaProvider } from '../state/Historia.tsx';
 import { SesionProvider, useSesion } from '../state/Sesion.tsx';
 import { COLORES } from '../theme/tokens.ts';
 
@@ -36,9 +37,20 @@ function Carga() {
 function Rutas() {
   const { sesion, lista } = useSesion();
   if (!lista) return <Carga />;
+  // La historia solo se consulta con sesión (RLS ya la limitaría, pero así ni se intenta).
+  return sesion ? (
+    <HistoriaProvider>
+      <Pila sesion />
+    </HistoriaProvider>
+  ) : (
+    <Pila sesion={false} />
+  );
+}
+
+function Pila({ sesion }: { sesion: boolean }) {
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: COLORES.bg } }}>
-      <Stack.Protected guard={!!sesion}>
+      <Stack.Protected guard={sesion}>
         <Stack.Screen name="index" options={{ animation: 'none' }} />
         <Stack.Screen name="estadisticas/index" options={{ animation: 'none' }} />
         <Stack.Screen name="estadisticas/anio" options={{ animation: 'none' }} />
