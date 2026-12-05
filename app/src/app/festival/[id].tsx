@@ -8,7 +8,7 @@ import { FilaConcierto } from '../../components/FilaConcierto.tsx';
 import { NoEncontrado } from '../../components/NoEncontrado.tsx';
 import { Chip, Pantalla, Texto } from '../../components/ui.tsx';
 import { buscarFestival, CONCIERTOS } from '../../datos/ejemplo.ts';
-import { diasEntre, fechaCorta } from '../../lib/fechas.ts';
+import { diasEntre, fechaCorta, textoValoracion } from '../../lib/fechas.ts';
 import { COLORES, FUENTES, MEDIDAS } from '../../theme/tokens.ts';
 
 // DATOS DE EJEMPLO (fase 1): cartel inventado por día, en el orden de diasEntre.
@@ -58,9 +58,9 @@ function Seccion({ titulo, children }: { titulo: string; children: React.ReactNo
   );
 }
 
-function Cifra({ valor, etiqueta }: { valor: React.ReactNode; etiqueta: string }) {
+function Cifra({ valor, etiqueta, descripcion }: { valor: React.ReactNode; etiqueta: string; descripcion: string }) {
   return (
-    <View style={{ flex: 1, minWidth: 0, borderWidth: 1, borderColor: COLORES.line2, paddingVertical: 10, paddingHorizontal: 12 }}>
+    <View accessible accessibilityLabel={descripcion} style={{ flex: 1, minWidth: 0, borderWidth: 1, borderColor: COLORES.line2, paddingVertical: 10, paddingHorizontal: 8 }}>
       <View style={{ minHeight: 36, justifyContent: 'center' }}>{valor}</View>
       <Texto variante="etiqueta" tamano={10}>{etiqueta}</Texto>
     </View>
@@ -87,7 +87,8 @@ export default function PantallaFestival() {
   const cartelDia = CARTEL_EJEMPLO[festival.id]?.[dias.indexOf(dia)] ?? CARTEL_GENERICO;
   const vistosDia = vistos.filter((c) => c.fecha === dia).map((c) => c.artista);
   const cartel = [...vistosDia, ...cartelDia.filter((n) => !vistosDia.some((v) => v.toLowerCase() === n.toLowerCase()))];
-  const marcada = (nombre: string) => cambios[`${dia}|${nombre}`] ?? vistosDia.includes(nombre);
+  const clave = (nombre: string) => `${festival.id}|${dia}|${nombre}`;
+  const marcada = (nombre: string) => cambios[clave(nombre)] ?? vistosDia.includes(nombre);
 
   const [d1, m1] = fechaCorta(festival.inicio).split(' ');
   const [d2, m2] = fechaCorta(festival.fin).split(' ');
@@ -109,11 +110,12 @@ export default function PantallaFestival() {
       {festival.nota ? <Text style={{ marginTop: 10, fontFamily: FUENTES.texto, fontSize: 16, lineHeight: 24, color: COLORES.text }}>{festival.nota}</Text> : null}
 
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 20 }}>
-        <Cifra valor={<NumeroCifra>{String(dias.length)}</NumeroCifra>} etiqueta="DÍAS" />
-        <Cifra valor={<NumeroCifra>{String(vistos.length)}</NumeroCifra>} etiqueta={vistos.length === 1 ? 'CONCIERTO VISTO' : 'CONCIERTOS VISTOS'} />
+        <Cifra valor={<NumeroCifra>{String(dias.length)}</NumeroCifra>} etiqueta="DÍAS" descripcion={`${dias.length} ${dias.length === 1 ? 'día' : 'días'}`} />
+        <Cifra valor={<NumeroCifra>{String(vistos.length)}</NumeroCifra>} etiqueta="VISTOS" descripcion={`${vistos.length} ${vistos.length === 1 ? 'concierto visto' : 'conciertos vistos'}`} />
         <Cifra
           valor={festival.valoracion === undefined ? <Text style={{ fontFamily: FUENTES.texto, fontSize: 14, lineHeight: 18, color: COLORES.muted }}>Sin valorar</Text> : <Estrellas valor={festival.valoracion} tamano={14} />}
-          etiqueta="VALORACIÓN"
+          etiqueta="NOTA"
+          descripcion={`Valoración: ${textoValoracion(festival.valoracion)}`}
         />
       </View>
 
@@ -125,11 +127,12 @@ export default function PantallaFestival() {
         )}
       </Seccion>
 
+      {dias.length > 0 ? (
       <Seccion titulo="¿A quién más viste?">
         <Text style={{ marginBottom: 12, fontFamily: FUENTES.texto, fontSize: 13, color: COLORES.muted }}>Quién tocó cada día (cartel de ejemplo)</Text>
         <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {dias.map((d, i) => (
-            <Chip key={d} texto={fechaCorta(d)} activo={i === diaActivo} onPress={() => setDiaActivo(i)} />
+            <Chip key={d} rol="tab" texto={fechaCorta(d)} activo={i === diaActivo} onPress={() => setDiaActivo(i)} />
           ))}
         </View>
         <View style={{ marginTop: 8 }}>
@@ -137,11 +140,11 @@ export default function PantallaFestival() {
             const activa = marcada(nombre);
             return (
               <Pressable
-                key={`${dia}|${nombre}`}
+                key={clave(nombre)}
                 accessibilityRole="checkbox"
                 accessibilityLabel={nombre}
                 accessibilityState={{ checked: activa }}
-                onPress={() => setCambios((p) => ({ ...p, [`${dia}|${nombre}`]: !activa }))}
+                onPress={() => setCambios((p) => ({ ...p, [clave(nombre)]: !activa }))}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, borderBottomWidth: 1, borderBottomColor: COLORES.line }}
               >
                 <Casilla marcada={activa} />
@@ -152,6 +155,7 @@ export default function PantallaFestival() {
         </View>
         <Text style={{ marginTop: 10, fontFamily: FUENTES.texto, fontSize: 12, color: COLORES.muted }}>Setlists de setlist.fm</Text>
       </Seccion>
+      ) : null}
     </Pantalla>
   );
 }

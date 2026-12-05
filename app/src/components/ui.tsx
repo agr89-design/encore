@@ -51,13 +51,13 @@ export function Boton({ texto, tipo, onPress }: BotonProps) {
   );
 }
 
-type ChipProps = { texto: string; activo: boolean; onPress?: () => void };
+type ChipProps = { texto: string; activo: boolean; onPress?: () => void; rol?: 'button' | 'tab' };
 
 /** Chip rectangular: seleccionado = fondo blanco roto y texto negro. */
-export function Chip({ texto, activo, onPress }: ChipProps) {
+export function Chip({ texto, activo, onPress, rol = 'button' }: ChipProps) {
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={rol}
       accessibilityState={{ selected: activo }}
       onPress={onPress}
       style={{
