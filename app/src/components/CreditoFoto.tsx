@@ -10,28 +10,29 @@ function abrir(url: string, permitido: (u: string) => boolean) {
 }
 
 const esHttps = (u: string) => u.startsWith('https://');
-const esLicencia = (u: string) => u.startsWith('https://') || u.startsWith('http://creativecommons.org');
+const esLicencia = (u: string) => u.startsWith('https://') || u.startsWith('http://creativecommons.org/');
 
 /** Crédito de una foto de Wikimedia Commons: autor y licencia, con enlace a la página del archivo y a la licencia. */
 export function CreditoFoto({ foto }: { foto: FotoLimpia }) {
+  const texto = `Foto: ${foto.autor ?? 'autor desconocido'} · ${foto.licencia} · Wikimedia Commons`;
   return (
     <View>
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel="Ver la foto en Wikimedia Commons"
+        accessibilityLabel={`${texto}. Ver la foto en Wikimedia Commons`}
         onPress={() => abrir(foto.paginaUrl, esHttps)}
         style={{ minHeight: MEDIDAS.tactil, justifyContent: 'center' }}
       >
-        <Text style={[estilo, { textDecorationLine: 'underline' }]}>{`Foto: ${foto.autor ?? 'autor desconocido'} · ${foto.licencia} · Wikimedia Commons`}</Text>
+        <Text style={[estilo, { textDecorationLine: 'underline' }]}>{texto}</Text>
       </Pressable>
       {foto.licenciaUrl ? (
         <Pressable
           accessibilityRole="link"
-          accessibilityLabel={`Ver la licencia ${foto.licencia}`}
+          accessibilityLabel={`Licencia ${foto.licencia}`}
           onPress={() => abrir(foto.licenciaUrl as string, esLicencia)}
           style={{ minHeight: MEDIDAS.tactil, justifyContent: 'center' }}
         >
-          <Text style={[estilo, { textDecorationLine: 'underline' }]}>Licencia</Text>
+          <Text style={[estilo, { textDecorationLine: 'underline' }]}>{`Licencia ${foto.licencia}`}</Text>
         </Pressable>
       ) : null}
     </View>

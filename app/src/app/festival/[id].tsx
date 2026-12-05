@@ -5,11 +5,13 @@ import Svg, { Path } from 'react-native-svg';
 import { FilaCifras, Seccion } from '../../components/bloques.tsx';
 import { Cabecera } from '../../components/Cabecera.tsx';
 import { Estrellas } from '../../components/Estrellas.tsx';
+import { EnlaceCreditos } from '../../components/EnlaceCreditos.tsx';
 import { FilaConcierto } from '../../components/FilaConcierto.tsx';
 import { NoEncontrado } from '../../components/NoEncontrado.tsx';
 import { Chip, Pantalla, Texto } from '../../components/ui.tsx';
 import { buscarFestival, CONCIERTOS } from '../../datos/ejemplo.ts';
 import { porFechaYId } from '../../lib/historia.ts';
+import { useHistoria } from '../../state/Historia.tsx';
 import { diasEntre, fechaCorta, partesFechaCorta, tamanoTitulo, textoValoracion } from '../../lib/fechas.ts';
 import { COLORES, FUENTES, MEDIDAS } from '../../theme/tokens.ts';
 
@@ -54,6 +56,7 @@ function Casilla({ marcada }: { marcada: boolean }) {
 export default function PantallaFestival() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { fotoDe } = useHistoria();
   const festival = buscarFestival(String(id));
   const [diaActivo, setDiaActivo] = useState(0);
   // Solo las casillas que la usuaria ha cambiado; el resto parte de lo que ya viste. Solo en memoria.
@@ -113,6 +116,7 @@ export default function PantallaFestival() {
         ) : (
           vistos.map((c) => <FilaConcierto key={c.id} concierto={c} onPress={() => router.push(`/concierto/${c.id}`)} />)
         )}
+        {vistos.some((c) => fotoDe(c.artistaMbid) !== undefined) ? <EnlaceCreditos /> : null}
       </Seccion>
 
       {dias.length > 0 ? (

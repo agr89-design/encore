@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ColumnaFecha } from '../components/bloques.tsx';
 import { BotonFlotante } from '../components/BotonFlotante.tsx';
+import { EnlaceCreditos } from '../components/EnlaceCreditos.tsx';
 import { FilaConcierto } from '../components/FilaConcierto.tsx';
 import { FilaFestival } from '../components/FilaFestival.tsx';
 import { Icono } from '../components/Iconos.tsx';
@@ -137,15 +138,7 @@ export default function Inicio() {
               </View>
             ))}
 
-        {vista === 'historia' && fotos.length > 0 ? (
-          <Pressable
-            accessibilityRole="link"
-            onPress={() => router.push('/creditos')}
-            style={{ marginTop: 24, minHeight: MEDIDAS.tactil, justifyContent: 'center' }}
-          >
-            <Text style={{ fontFamily: FUENTES.texto, fontSize: 12, color: COLORES.muted, textDecorationLine: 'underline' }}>Fotos de Wikimedia Commons · Créditos</Text>
-          </Pressable>
-        ) : null}
+        {vista === 'historia' && fotos.length > 0 ? <EnlaceCreditos /> : null}
       </Pantalla>
       <BotonFlotante accessibilityLabel="Añadir concierto o festival" onPress={() => router.push('/anadir')} />
     </View>

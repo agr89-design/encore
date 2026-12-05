@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import type { FotoLimpia } from '../lib/fotos.ts';
 import { iniciales } from '../lib/texto.ts';
@@ -8,9 +8,9 @@ type Props = { artista: string; tamano: number | 'ancho'; foto?: FotoLimpia };
 
 /** Foto del artista; sin `foto` (o si no carga) es un hueco con sus iniciales. */
 export function FotoArtista({ artista, tamano, foto }: Props) {
-  const [fallo, setFallo] = useState(false);
-  // Una foto nueva merece otro intento.
-  useEffect(() => setFallo(false), [foto?.url]);
+  // Se recuerda la url que falló: una foto nueva merece otro intento.
+  const [urlFallida, setUrlFallida] = useState<string>();
+  const fallo = foto !== undefined && urlFallida === foto.url;
   const medidas = tamano === 'ancho' ? { width: '100%' as const, height: 200 } : { width: tamano, height: tamano };
   if (foto && !fallo) {
     return (
@@ -18,7 +18,7 @@ export function FotoArtista({ artista, tamano, foto }: Props) {
         source={{ uri: foto.url }}
         resizeMode="cover"
         accessibilityLabel={`Foto de ${artista}`}
-        onError={() => setFallo(true)}
+        onError={() => setUrlFallida(foto.url)}
         style={[medidas, { borderRadius: MEDIDAS.radio, backgroundColor: COLORES.surface }]}
       />
     );
