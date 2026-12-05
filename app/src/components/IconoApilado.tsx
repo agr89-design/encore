@@ -6,8 +6,8 @@ type Props = { tamano: number; redondo?: boolean };
 
 /** Icono «Apilado» (propuesta 6): EN / CO / RE en tres líneas, RE en naranja. `redondo` simula la máscara circular de Android. */
 export function IconoApilado({ tamano, redondo = false }: Props) {
-  const fuente = Math.round(tamano * 0.34);
-  const linea = { fontFamily: FUENTES.titulo, fontSize: fuente, lineHeight: Math.round(fuente * 0.86), textTransform: 'uppercase', textAlign: 'center' } as const;
+  const fuente = Math.round(tamano * 0.39);
+  const linea = { fontFamily: FUENTES.titulo, fontSize: fuente, lineHeight: Math.round(fuente * 0.9), textTransform: 'uppercase', textAlign: 'center' } as const;
   return (
     <View
       accessible
@@ -16,7 +16,9 @@ export function IconoApilado({ tamano, redondo = false }: Props) {
       style={{
         width: tamano,
         height: tamano,
-        backgroundColor: '#0D0D0D',
+        backgroundColor: COLORES.bg,
+        borderWidth: 1,
+        borderColor: COLORES.line2,
         alignItems: 'center',
         justifyContent: 'center',
         overflow: 'hidden',

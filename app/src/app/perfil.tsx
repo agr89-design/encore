@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { IconoApilado } from '../components/IconoApilado.tsx';
 import { Pantalla, Texto } from '../components/ui.tsx';
-import { CONCIERTOS, PROXIMOS } from '../datos/ejemplo.ts';
+import { CONCIERTOS, PROXIMOS, USUARIA } from '../datos/ejemplo.ts';
 import { COLORES, FUENTES, MEDIDAS } from '../theme/tokens.ts';
 
 const VERSION = Constants.expoConfig?.version ?? '0.1.0';
@@ -12,6 +12,7 @@ const VERSION = Constants.expoConfig?.version ?? '0.1.0';
 export default function Perfil() {
   const router = useRouter();
   const [aviso, setAviso] = useState(true);
+  const primerAnio = CONCIERTOS.length > 0 ? Math.min(...CONCIERTOS.map((c) => Number(c.fecha.slice(0, 4)))) : undefined;
   const favoritos = CONCIERTOS.filter((c) => c.favorito).length;
   const cifras = [
     { numero: CONCIERTOS.length, etiqueta: 'Conciertos' },
@@ -21,12 +22,12 @@ export default function Perfil() {
   return (
     <Pantalla barra="perfil">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        <View accessible accessibilityLabel="Inicial A" style={{ width: 76, height: 76, backgroundColor: COLORES.accent, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontFamily: FUENTES.titulo, fontSize: 60, lineHeight: 66, color: COLORES.onAccent }}>A</Text>
+        <View accessible accessibilityLabel={`Inicial ${USUARIA.nombre.charAt(0).toUpperCase()}`} style={{ width: 76, height: 76, backgroundColor: COLORES.accent, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontFamily: FUENTES.titulo, fontSize: 60, lineHeight: 66, color: COLORES.onAccent }}>{USUARIA.nombre.charAt(0).toUpperCase()}</Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Text accessibilityRole="header" style={{ fontFamily: FUENTES.titulo, fontSize: 52, lineHeight: 50, color: COLORES.text, textTransform: 'uppercase' }}>Ale</Text>
-          <Texto variante="secundario">En directo desde 2008</Texto>
+          <Text accessibilityRole="header" style={{ fontFamily: FUENTES.titulo, fontSize: 52, lineHeight: 50, color: COLORES.text, textTransform: 'uppercase' }}>{USUARIA.nombre}</Text>
+          {primerAnio ? <Texto variante="secundario">{`En directo desde ${primerAnio}`}</Texto> : null}
         </View>
       </View>
 
@@ -51,7 +52,7 @@ export default function Perfil() {
       <Fila
         titulo="Sobre Encore"
         subtitulo={`Versión ${VERSION} · Setlists de setlist.fm`}
-        inicio={<IconoApilado tamano={44} redondo />}
+        inicio={<IconoApilado tamano={56} redondo />}
         sinBorde
       />
     </Pantalla>

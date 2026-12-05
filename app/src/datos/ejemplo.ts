@@ -4,6 +4,8 @@ import type { Cancion, Concierto, Festival, Fecha, Proximo, Valoracion } from '.
 
 export const HOY: Fecha = '2026-12-05';
 export const LINEAS_SIN_EMPAREJAR = 2;
+/** Usuaria de ejemplo (el perfil real llega con el acceso por código). */
+export const USUARIA = { nombre: 'Ale' };
 
 function canciones(titulos: string[], desdeEncore?: number, favorita?: string): Cancion[] {
   return titulos.map((titulo, i) => ({

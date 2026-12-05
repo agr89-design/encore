@@ -58,7 +58,7 @@ export default function Importar() {
         </Text>
       </View>
 
-      <View style={{ flexDirection: 'row', gap: 6, marginTop: 14 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 14 }}>
         {resumen.map((r) => (
           <Caja key={r.etiqueta} numero={r.numero} etiqueta={r.etiqueta} />
         ))}
@@ -96,10 +96,10 @@ function Caja({ numero, etiqueta, resaltada = false }: { numero: number; etiquet
     <View
       accessible
       accessibilityLabel={`${numero} ${etiqueta}`}
-      style={{ flex: 1, paddingVertical: 10, paddingHorizontal: 8, borderWidth: 1, borderColor: resaltada ? COLORES.accent : COLORES.line2, backgroundColor: resaltada ? COLORES.accent : 'transparent' }}
+      style={{ flexBasis: '48%', flexGrow: 1, paddingVertical: 10, paddingHorizontal: 12, borderWidth: 1, borderColor: resaltada ? COLORES.accent : COLORES.line2, backgroundColor: resaltada ? COLORES.accent : 'transparent' }}
     >
       <Text style={{ fontFamily: FUENTES.titulo, fontSize: 30, lineHeight: 30, color }}>{numero}</Text>
-      <Text numberOfLines={1} style={{ marginTop: 4, fontFamily: FUENTES.textoFuerte, fontSize: 9, letterSpacing: 1, color: resaltada ? COLORES.onAccent : COLORES.muted, textTransform: 'uppercase' }}>
+      <Text style={{ marginTop: 4, fontFamily: FUENTES.textoFuerte, fontSize: 11, letterSpacing: 1.5, color: resaltada ? COLORES.onAccent : COLORES.muted, textTransform: 'uppercase' }}>
         {etiqueta}
       </Text>
     </View>
