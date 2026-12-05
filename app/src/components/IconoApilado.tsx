@@ -6,7 +6,7 @@ type Props = { tamano: number; redondo?: boolean };
 
 /** Icono «Apilado» (propuesta 6): EN / CO / RE en tres líneas, RE en naranja. `redondo` simula la máscara circular de Android. */
 export function IconoApilado({ tamano, redondo = false }: Props) {
-  const fuente = Math.round(tamano * 0.39);
+  const fuente = Math.round(tamano * (redondo ? 0.28 : 0.39));
   const linea = { fontFamily: FUENTES.titulo, fontSize: fuente, lineHeight: Math.round(fuente * 0.9), textTransform: 'uppercase', textAlign: 'center' } as const;
   return (
     <View

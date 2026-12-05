@@ -15,7 +15,7 @@ export default function Perfil() {
   const primerAnio = CONCIERTOS.length > 0 ? Math.min(...CONCIERTOS.map((c) => Number(c.fecha.slice(0, 4)))) : undefined;
   const favoritos = CONCIERTOS.filter((c) => c.favorito).length;
   const cifras = [
-    { numero: CONCIERTOS.length, etiqueta: 'Conciertos' },
+    { numero: CONCIERTOS.length, etiqueta: 'Vistos', completa: 'Conciertos' },
     { numero: favoritos, etiqueta: 'Favoritos' },
     { numero: PROXIMOS.length, etiqueta: 'Próximos', naranja: true },
   ];
@@ -33,9 +33,9 @@ export default function Perfil() {
 
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 20 }}>
         {cifras.map((c) => (
-          <View key={c.etiqueta} accessible accessibilityLabel={`${c.numero} ${c.etiqueta}`} style={{ flex: 1, borderWidth: 1, borderColor: COLORES.line2, paddingVertical: 10, paddingHorizontal: 12 }}>
+          <View key={c.etiqueta} accessible accessibilityLabel={`${c.numero} ${c.completa ?? c.etiqueta}`} style={{ flex: 1, borderWidth: 1, borderColor: COLORES.line2, paddingVertical: 10, paddingHorizontal: 8 }}>
             <Text style={{ fontFamily: FUENTES.titulo, fontSize: 40, lineHeight: 38, color: c.naranja ? COLORES.accent : COLORES.text }}>{c.numero}</Text>
-            <Text numberOfLines={1} style={{ marginTop: 4, fontFamily: FUENTES.textoFuerte, fontSize: 10, letterSpacing: 1.5, color: COLORES.muted, textTransform: 'uppercase' }}>{c.etiqueta}</Text>
+            <Text style={{ marginTop: 4, fontFamily: FUENTES.textoFuerte, fontSize: 10, letterSpacing: 1, color: COLORES.muted, textTransform: 'uppercase' }}>{c.etiqueta}</Text>
           </View>
         ))}
       </View>
@@ -52,7 +52,7 @@ export default function Perfil() {
       <Fila
         titulo="Sobre Encore"
         subtitulo={`Versión ${VERSION} · Setlists de setlist.fm`}
-        inicio={<IconoApilado tamano={56} redondo />}
+        inicio={<IconoApilado tamano={56} />}
         sinBorde
       />
     </Pantalla>
