@@ -346,3 +346,75 @@ git commit -m "feat: Inicio y ficha con los conciertos guardados"
 git add PLAN.md DISENO.md docs/superpowers/specs/2026-11-28-encore-design.md
 git commit -m "docs: fase 3 hecha"
 ```
+
+---
+
+## Ampliación: fechas aproximadas y búsqueda por ciudad (decidido por Ale el 05-12-2026)
+
+Ale puede no saber el día exacto de un concierto, pero acordarse de la ciudad o del año. Decisiones:
+
+- **Búsqueda en setlist.fm con campos opcionales:** artista obligatorio y, además, al menos uno de fecha exacta, ciudad o año (ciudad y año se combinan). Los resultados traen la fecha exacta: al elegir uno, el concierto se guarda con día.
+- **A mano, fecha aproximada:** se admite el día exacto, el mes y año, o solo el año. La ficha muestra lo que se puso («28 de abril de 2023», «abril de 2023», «2023»).
+- **Duplicados:** solo se bloquean los de día exacto (mismo artista, mismo día). Dos conciertos del mismo artista con la misma fecha aproximada se permiten.
+- **Próximos:** una fecha aproximada nunca es «próximo»; solo se admite si ya ha empezado (el primer día del mes o del año es hoy o anterior).
+
+Modelo: `conciertos.fecha` sigue siendo `date not null` y guarda el primer día del mes o del año; la nueva columna `fecha_precision` dice qué parte es real. Así el orden, los índices y los filtros por año no cambian.
+
+### Task 9: Fecha aproximada en la base
+
+**Archivos:**
+- Crear: `supabase/migrations/20261205120000_fecha_aproximada.sql` (la de la fase 3 ya está aplicada: no se toca)
+- Modificar: `supabase/tests/rls.sql`
+
+**Interfaces:**
+- Produce:
+  - `conciertos.fecha_precision text not null default 'dia'`, check `in ('dia', 'mes', 'anio')`.
+  - Check `conciertos_fecha_precision_check`: `fecha_precision = 'dia' or (fecha_precision = 'mes' and extract(day from fecha) = 1) or (fecha_precision = 'anio' and extract(day from fecha) = 1 and extract(month from fecha) = 1)`.
+  - El índice único `conciertos_user_fecha_artista_key` se sustituye por uno parcial con el mismo nombre y columnas, `where fecha_precision = 'dia'`.
+  - `crear_concierto` (misma firma, `create or replace`, mismos grants) lee `p_concierto ->> 'fecha_precision'` (null → `'dia'`) y lo inserta. Con precisión `mes`/`anio` y `fecha > current_date` lanza `22023` («Una fecha aproximada no puede ser futura.»). El resto de la función no cambia.
+
+- [ ] **Paso 1: Ampliar `rls.sql`:** concierto con `fecha_precision = 'anio'` y fecha `2019-01-01` → aceptado; un segundo igual (mismo artista) → aceptado; `'mes'` con `2019-03-15` → rechazado (check); `'anio'` en un año futuro vía `crear_concierto` → `22023`; el duplicado de día exacto sigue dando `unique_violation`; `fecha_precision = 'semana'` → rechazado.
+- [ ] **Paso 2: Escribir la migración**, con cabecera en el estilo de las anteriores.
+- [ ] **Paso 3: Ensayo** (el controlador con Ale): migración + `rls.sql` entre `begin;` y `rollback;` → `RLS OK`. **`db push --remote` solo con el OK de Ale.**
+- [ ] **Paso 4: Commit** `feat: fecha aproximada (mes o año) en los conciertos`
+
+### Task 10: Búsqueda por ciudad o año en el proxy
+
+**Archivos:**
+- Modificar: `supabase/functions/setlistfm-proxy/index.ts`, `app/src/lib/setlistfm.ts`
+
+**Interfaces:**
+- Produce:
+  - `buscar_concierto` pasa a `{ op, artista: Nombre, fecha?: Fecha, ciudad?: Nombre, anio?: Anio, pagina: entero 1–10 (por defecto 1) }`, `.strict()`, con estas reglas (zod `refine`/`superRefine`): al menos uno de `fecha`, `ciudad`, `anio`; `fecha` y `anio` no van juntos.
+  - Parámetros a setlist.fm: `artistName`, `date` (`dd-MM-yyyy`) si hay fecha, `cityName` si hay ciudad, `year` si hay año, `p` = página.
+  - App: `buscarConcierto(b: { artista: string; fecha?: Fecha; ciudad?: string; anio?: number; pagina?: number }): Promise<{ setlists: SetlistEncontrado[]; total: number }>` (ahora devuelve también `total`, como `buscarFestival`).
+  - Comentario de cabecera del proxy actualizado. Mismo orden de comprobaciones, límite y CORS.
+- [ ] **Paso 1:** cambiar el esquema y `ejecutar`. Comprobación con `deno check` si está disponible; si no, `npx --prefix app tsc --noEmit` de la app y lectura atenta.
+- [ ] **Paso 2:** cambiar `buscarConcierto` en la app y su único llamador (`anadir.tsx`) lo justo para que compile (la pantalla nueva es la tarea 11).
+- [ ] **Paso 3: Commit** `feat: buscar conciertos por ciudad o año`
+- El despliegue lo hace el controlador **con el OK de Ale**, y repite los curl (401/403/405/204).
+
+### Task 11: Pantalla de añadir y fechas aproximadas en la app
+
+**Archivos:**
+- Modificar: `app/src/lib/fechas.ts` (+ `fechas.test.ts`), `app/src/datos/tipos.ts`, `app/src/lib/conciertos.ts` (+ test), `app/src/lib/datos.ts`, `app/src/lib/estadisticas.ts` (+ test), `app/src/app/anadir.tsx`, `app/src/components/Entrada.tsx`, `app/src/components/bloques.tsx` (`ColumnaFecha`), `app/src/components/FilaConcierto.tsx`, `app/src/app/concierto/[id].tsx`, `app/src/app/estadisticas/anio.tsx`
+
+**Interfaces:**
+- Produce:
+  - `type PrecisionFecha = 'dia' | 'mes' | 'anio'` en `tipos.ts`; `Concierto.fechaPrecision?: 'mes' | 'anio'` (ausente = día exacto).
+  - `leerFechaAproximada(texto: string): { fecha: Fecha; precision: PrecisionFecha } | null` — admite lo de `leerFecha`, `M/AAAA`, `MM/AAAA`, `MM-AAAA` y `AAAA`; año 1950–2100; mes 1–12; devuelve el primer día del mes o del año.
+  - `leerAnio(texto: string): number | null` — 4 cifras, 1950–2100.
+  - `fechaAproximadaValida(f: Fecha, p: PrecisionFecha, hoy: Fecha): boolean` — día exacto siempre; mes/año solo si `f <= hoy`.
+  - `textoFecha(f: Fecha, p?: PrecisionFecha): string` — `'28 ABR 2023'`, `'ABR 2023'`, `'2023'`; `fechaLarga(f, p?)` — `'28 de abril de 2023'`, `'abril de 2023'`, `'2023'`.
+  - `partesFechaCorta(f, p?)`: con `'mes'` → `{ dia: '—', mes: 'ABR' }`; con `'anio'` → `{ dia: '—', mes: '' }`. Las etiquetas accesibles de `Entrada`, `ColumnaFecha` y `FilaConcierto` usan `textoFecha` (nunca leen «guion»).
+  - `datos.ts` lee `fecha_precision`; `aConcierto` la pasa a `fechaPrecision` (solo si no es `'dia'`); `conciertoAMano` acepta la precisión y la envía en `p_concierto.fecha_precision`.
+  - `separarPorFecha`: un concierto con `fechaPrecision` va siempre a la historia.
+  - Estadísticas: `porMes` no cuenta los de precisión `'anio'` (no se sabe el mes).
+- Pantalla `anadir.tsx`:
+  - **Buscar:** Artista (obligatorio), Fecha (DD/MM/AAAA), Ciudad y Año, con la ayuda «Pon la fecha si la sabes; si no, la ciudad, el año o los dos». «Buscar» se activa con artista válido y al menos uno de fecha/ciudad/año; fecha y año juntos → mensaje «Pon la fecha o el año, no los dos.». Fecha o año mal escritos → mensaje junto al campo.
+  - **Resultados:** como ahora (fecha, sala, ciudad, canciones) y, si `total` supera los mostrados, botón «Ver más» que pide la página siguiente y los añade (hasta la página 10).
+  - **A mano:** el campo Fecha admite `DD/MM/AAAA`, `MM/AAAA` o `AAAA` (placeholder `DD/MM/AAAA, MM/AAAA o AAAA`, `maxLength` 10) y muestra debajo cómo se guardará («Se guardará como abril de 2023»). Fecha aproximada futura → «Una fecha aproximada no puede ser futura.». Si se viene de una búsqueda sin resultados, los campos (artista, ciudad, fecha o año) pasan al formulario.
+- [ ] **Paso 1: Tests primero** en `fechas.test.ts` (los formatos válidos e inválidos de `leerFechaAproximada`, `29/02/2023`, `13/2023`, `1949`, `textoFecha`, `fechaLarga`, `fechaAproximadaValida` con hoy `2026-12-05`: `2026-12-01` mes → true, `2027-01-01` año → false), `conciertos.test.ts` (`aConcierto` con `'anio'`, `separarPorFecha` con un aproximado de este año, `conciertoAMano` envía `fecha_precision`) y `estadisticas.test.ts` (`porMes` sin los de año).
+- [ ] **Paso 2: Implementar** y `npm test` + `npm run typecheck` en `app/`.
+- [ ] **Paso 3: Commit** `feat: buscar por ciudad o año y guardar con fecha aproximada`
+- La prueba en el navegador la hace el controlador (búsqueda por ciudad sin guardar) y Ale (guardado).
