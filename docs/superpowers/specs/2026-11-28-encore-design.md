@@ -135,7 +135,7 @@ Lienzo: https://claude.ai/artifact/FkkZYED8NZdLrPGZFEg8P4
 - **Aviso de próximos:** notificación local del móvil (sin servidor de push).
 - **Distribución:** Expo Go para probar y APK con EAS para el día a día, como Butaca.
 - **Tipografías:** empaquetadas con `@expo-google-fonts`, como Butaca, sin cargar de Google en tiempo de ejecución.
-- **Fotos de artistas (05-12-2026):** Deezer se descarta por sus condiciones del 27-10-2026 (API solo para desarrolladores aprobados y sin copias locales). Las sustituye Wikidata y Wikimedia Commons a partir del mbid, con autor y licencia de cada foto, en la fase 3.5; la CSP de la web tendrá que permitir `upload.wikimedia.org`. Hasta entonces, solo el hueco con las iniciales.
+- **Fotos de artistas (05-12-2026):** Deezer se descarta por sus condiciones del 27-10-2026 (API solo para desarrolladores aprobados y sin copias locales). Las sustituye Wikidata y Wikimedia Commons a partir del mbid, con autor y licencia de cada foto, en la fase 3.5; la CSP de la web tendrá que permitir `upload.wikimedia.org` y `thumb.wikimedia.org` (las miniaturas de Commons se sirven desde `thumb`). Bajo la foto de la ficha va el crédito «Foto: autor · licencia · Wikimedia Commons», y una pantalla Créditos (`/creditos`), enlazada desde Inicio y desde el festival, lista las fotos. Sin foto, el hueco con las iniciales.
 - **«Próximo» por la fecha:** el estado guardado es solo `asistido` o `no_asistido`; un concierto es próximo si su fecha es de hoy en adelante (hora local).
 - **Festival sin días:** el año es obligatorio y `inicio`/`fin` son opcionales (ambas o ninguna, dentro de ese año).
 - **Foto propia:** pasa a una fase posterior, porque necesita Supabase Storage. Hasta entonces no está en la v1.
