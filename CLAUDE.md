@@ -33,7 +33,7 @@ Sigue la misma lógica que Butaca (`../Butaca/CLAUDE.md`): mismo stack, mismas r
 - **Stack:** Expo (React Native) con salida web, como Butaca. Primero itero en web y luego paso al Android con el mismo código.
 - **Backend:** Supabase (acceso por código de 6 dígitos al email, Postgres con RLS, Edge Functions).
 - **Plataforma:** Android. Sin iOS por ahora.
-- **Datos de conciertos:** API de setlist.fm (uso no comercial, atribución «Setlists de setlist.fm»). Fotos de artistas desde la API pública de Deezer (decidido el 05-12-2026), pedidas por una Edge Function y guardadas en caché; la entrada de papel sigue siendo la firma de cada concierto.
+- **Datos de conciertos:** API de setlist.fm (uso no comercial, atribución «Setlists de setlist.fm»). Fotos de artistas desde Wikidata y Wikimedia Commons a partir del mbid (fase 3.5, 05-12-2026; Deezer se descartó por sus condiciones), pedidas por la Edge Function `fotos-artistas` y guardadas en caché en `fotos_artistas`. Solo licencias libres (CC0, dominio público, CC BY, CC BY-SA), con autor y licencia a la vista y pantalla de créditos. La entrada de papel sigue siendo la firma de cada concierto.
 - **Importación:** pegar el texto de la nota de Google. La IA (Claude Haiku 5.5) lo convierte en conciertos, festivales y próximos; si falla, un analizador por reglas.
 - **Festivales:** entidad propia que contiene los conciertos vistos en ellos.
 - **Diseño:** estética «Cartel de gira»: negro, blanco roto y naranja `#FF5A3C`, con Big Shoulders Display (títulos en mayúsculas) y Archivo. Icono «apilado» (EN/CO/RE). Ver `DISENO.md`.
