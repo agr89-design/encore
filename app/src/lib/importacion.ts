@@ -25,6 +25,7 @@ export type EstadoItem =
   | 'proximo'
   | 'no_asistido'
   | 'festival'
+  | 'festival_no_asistido'
   | 'pendiente'
   | 'ya_guardado'
   | 'ignorada';
@@ -162,7 +163,7 @@ export function aInterpretacion(ia: LineaIa, l: LineaNota): Interpretacion | nul
   const comentario = textoONulo(ia.comentario, MAX_COMENTARIO_IA);
   if (ia.tipo === 'festival') {
     if (!anioEnRango(ia.anio)) return pendiente('sin_fecha', nombre);
-    return { tipo: 'festival', nombre, anio: ia.anio, acompanantes, comentario };
+    return { tipo: 'festival', nombre, anio: ia.anio, fui: ia.fui, acompanantes, comentario };
   }
   if (f === null) return pendiente('sin_fecha', nombre);
   if (f.precision !== 'dia') return pendiente('fecha_aproximada', nombre, f);
@@ -176,7 +177,7 @@ function estadoInicial(i: Interpretacion, hoy: Fecha): EstadoItem {
     case 'pendiente':
       return 'pendiente';
     case 'festival':
-      return 'festival';
+      return i.fui ? 'festival' : 'festival_no_asistido';
     case 'concierto':
       if (esProximo(i.fecha, hoy)) return 'proximo';
       return i.fui ? 'sin_emparejar' : 'no_asistido';
@@ -200,18 +201,41 @@ export function combinar(lineas: LineaNota[], respuestaIa: LineaIa[] | null, hoy
     const origen = interpretacion ? 'ia' : 'reglas';
     const final = interpretacion ?? leerPorReglas(l, hoy);
     const estado = estadoInicial(final, hoy);
-    return { linea: l, interpretacion: final, origen, estado, setlist: null, incluir: estado !== 'ignorada' };
+    return { linea: l, interpretacion: final, origen, estado, setlist: null, incluir: estado !== 'ignorada' && estado !== 'festival_no_asistido' };
   });
 }
 
+/** Pasa una línea que la IA ignoró a pendiente `dudosa` (con su texto original) y la incluye. Otros estados, sin cambios. */
+export function incluirIgnorada(item: ItemImportacion): ItemImportacion {
+  if (item.estado !== 'ignorada') return item;
+  return {
+    ...item,
+    interpretacion: { tipo: 'pendiente', motivo: 'dudosa', artista: null, fecha: null, precision: null },
+    estado: 'pendiente',
+    incluir: true,
+  };
+}
+
 // ── Lo que ya está guardado ──
+
+/** Separa las líneas cuya clave ya está guardada (no hace falta gastar IA en ellas) de las nuevas. */
+export function separarPorClave(
+  lineas: LineaNota[],
+  claves: ReadonlySet<string>,
+): { conocidas: LineaNota[]; nuevas: LineaNota[] } {
+  const conocidas: LineaNota[] = [];
+  const nuevas: LineaNota[] = [];
+  for (const l of lineas) (claves.has(l.clave) ? conocidas : nuevas).push(l);
+  return { conocidas, nuevas };
+}
 
 /** Marca `ya_guardado` (y fuera del lote) lo que ya está: por clave de línea, por artista y día, o por festival y año. */
 export function marcarYaGuardados(items: ItemImportacion[], existentes: Existentes): ItemImportacion[] {
   const conciertos = new Set(existentes.conciertos.map((c) => `${normalizarArtista(c.artista)}|${c.fecha}`));
   const festivales = new Set(existentes.festivales.map((f) => `${normalizarArtista(f.nombre)}|${f.anio}`));
   return items.map((item) => {
-    if (item.estado === 'ignorada') return item;
+    // Una ignorada solo se marca si su clave ya está guardada (líneas que se interpretaron antes de otra forma).
+    if (item.estado === 'ignorada' && !existentes.claves.has(item.linea.clave)) return item;
     const i = item.interpretacion;
     const ya =
       existentes.claves.has(item.linea.clave) ||
@@ -230,18 +254,24 @@ export function elegirSetlist(artista: string, setlists: SetlistEncontrado[]): S
   return mismos.length === 1 ? mismos[0] : null;
 }
 
+/** Errores seguidos (que no sean 429) tras los cuales se deja de buscar en esa lectura. */
+export const MAX_ERRORES_SEGUIDOS = 5;
+
 /**
  * Busca, uno tras otro, el setlist de cada `sin_emparejar`. Un 429 (propiedad `estado` del error) corta y deja
- * los restantes sin emparejar; otro error deja ese item sin emparejar y sigue. La espera entre búsquedas la pone `buscar`.
+ * los restantes sin emparejar. Otro error deja ese item sin emparejar y se cuenta en `fallidas`; tras
+ * MAX_ERRORES_SEGUIDOS seguidos también corta (motivo `errores`). La espera entre búsquedas la pone `buscar`.
  */
 export async function emparejar(
   items: ItemImportacion[],
   buscar: (artista: string, fecha: Fecha) => Promise<SetlistEncontrado[]>,
   alAvanzar: (hechos: number, total: number) => void,
-): Promise<{ items: ItemImportacion[]; cortado: boolean }> {
+): Promise<{ items: ItemImportacion[]; cortado: boolean; motivo: 'limite' | 'errores' | null; fallidas: number }> {
   const salida = [...items];
   const indices = salida.flatMap((item, i) => (item.estado === 'sin_emparejar' ? [i] : []));
   let hechos = 0;
+  let fallidas = 0;
+  let seguidos = 0;
   for (const i of indices) {
     const item = salida[i];
     const interp = item.interpretacion;
@@ -249,13 +279,17 @@ export async function emparejar(
     try {
       const elegido = elegirSetlist(interp.artista, await buscar(interp.artista, interp.fecha));
       if (elegido) salida[i] = { ...item, estado: 'emparejado', setlist: elegido };
+      seguidos = 0;
     } catch (e) {
-      if (esObjeto(e) && e.estado === 429) return { items: salida, cortado: true };
+      if (esObjeto(e) && e.estado === 429) return { items: salida, cortado: true, motivo: 'limite', fallidas };
+      fallidas++;
+      seguidos++;
+      if (seguidos >= MAX_ERRORES_SEGUIDOS) return { items: salida, cortado: true, motivo: 'errores', fallidas };
     }
     hechos++;
     alAvanzar(hechos, indices.length);
   }
-  return { items: salida, cortado: false };
+  return { items: salida, cortado: false, motivo: null, fallidas };
 }
 
 // ── Elementos de importar_lote ──
@@ -363,17 +397,23 @@ export function resumen(items: ItemImportacion[]): {
   revisar: number;
   noAsistidos: number;
   yaGuardados: number;
+  ignoradas: number;
+  quitadas: number;
 } {
-  const cuenta = (...estados: EstadoItem[]) => items.filter((i) => estados.includes(i.estado)).length;
-  const pendientes = cuenta('pendiente');
+  // Los recuentos son de lo que se va a guardar: lo quitado en la revisión no cuenta (las ya guardadas sí se muestran).
+  const vivos = items.filter((i) => i.incluir || i.estado === 'ya_guardado');
+  const cuenta = (lista: ItemImportacion[], ...estados: EstadoItem[]) => lista.filter((i) => estados.includes(i.estado)).length;
+  const ignoradas = cuenta(items, 'ignorada');
   return {
     total: items.length,
-    entendidas: items.length - pendientes - cuenta('ignorada'),
-    conciertos: cuenta('emparejado', 'sin_emparejar'),
-    festivales: cuenta('festival'),
-    proximos: cuenta('proximo'),
-    revisar: pendientes + cuenta('sin_emparejar'),
-    noAsistidos: cuenta('no_asistido'),
-    yaGuardados: cuenta('ya_guardado'),
+    entendidas: items.length - cuenta(items, 'pendiente') - ignoradas,
+    conciertos: cuenta(vivos, 'emparejado', 'sin_emparejar'),
+    festivales: cuenta(vivos, 'festival'),
+    proximos: cuenta(vivos, 'proximo'),
+    revisar: cuenta(vivos, 'pendiente', 'sin_emparejar'),
+    noAsistidos: cuenta(vivos, 'no_asistido', 'festival_no_asistido'),
+    yaGuardados: cuenta(items, 'ya_guardado'),
+    ignoradas,
+    quitadas: items.filter((i) => !i.incluir && i.estado !== 'ya_guardado' && i.estado !== 'ignorada').length,
   };
 }

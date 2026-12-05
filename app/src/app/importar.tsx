@@ -11,8 +11,10 @@ import {
   aElementosLote,
   combinar,
   emparejar,
+  incluirIgnorada,
   marcarYaGuardados,
   resumen,
+  separarPorClave,
   type EstadoItem,
   type ItemImportacion,
   type LineaIa,
@@ -29,14 +31,14 @@ const ESPERA_BUSQUEDA_MS = 700;
 /** Una línea en la revisión. `previo` guarda el concierto original si se pasó a festival, para poder deshacerlo. */
 type Fila = { item: ItemImportacion; previo: ItemImportacion | null };
 
-type Revision = { filas: Fila[]; avisoReglas: boolean; quedanSinEmparejar: number | null };
+type Revision = { filas: Fila[]; avisoReglas: boolean; avisoBusqueda: string | null };
 
 type Fase =
   | { tipo: 'pegar'; error: string | null }
   | { tipo: 'leyendo'; progreso: string; avisoReglas: boolean }
   | { tipo: 'revisar'; revision: Revision; error: string | null }
   | { tipo: 'guardando'; revision: Revision }
-  | { tipo: 'hecho'; creados: number; yaEstaban: number; noEntendidas: number };
+  | { tipo: 'hecho'; creados: number; yaEstaban: number; noEntendidas: number; avisoBusqueda: string | null };
 
 type EstadoVisible = Exclude<EstadoItem, 'ignorada'>;
 
@@ -44,6 +46,7 @@ const ESTADOS: Record<EstadoVisible, { texto: string; fondo: string; color: stri
   emparejado: { texto: 'Concierto · setlist encontrado', fondo: COLORES.text, color: COLORES.onPaper },
   sin_emparejar: { texto: 'Concierto · sin emparejar', fondo: 'transparent', color: COLORES.text, borde: COLORES.line2 },
   festival: { texto: 'Festival · elige luego a quién viste', fondo: COLORES.line2, color: COLORES.text },
+  festival_no_asistido: { texto: 'Festival · no fuiste', fondo: 'transparent', color: COLORES.muted, borde: COLORES.line2 },
   proximo: { texto: 'Próximo', fondo: 'transparent', color: COLORES.text, borde: COLORES.text },
   no_asistido: { texto: 'No fuiste', fondo: 'transparent', color: COLORES.muted, borde: COLORES.line2 },
   ya_guardado: { texto: 'Ya la tienes', fondo: COLORES.surface, color: COLORES.muted },
@@ -101,11 +104,14 @@ class Cancelado extends Error {}
 function pasarAFestival(f: Fila): Fila {
   const i = f.item.interpretacion;
   if (i.tipo !== 'concierto') return f;
+  // Un festival al que no fuiste (o futuro) no entra en la historia salvo que lo incluyas a mano.
+  const fui = i.fui && f.item.estado !== 'proximo';
   return {
     item: {
       ...f.item,
-      interpretacion: { tipo: 'festival', nombre: i.artista, anio: anioDe(i.fecha), acompanantes: i.acompanantes, comentario: i.comentario },
-      estado: 'festival',
+      interpretacion: { tipo: 'festival', nombre: i.artista, anio: anioDe(i.fecha), fui, acompanantes: i.acompanantes, comentario: i.comentario },
+      estado: fui ? 'festival' : 'festival_no_asistido',
+      incluir: fui,
       setlist: null,
     },
     previo: f.item,
@@ -210,6 +216,22 @@ function FilaLinea({ fila, onCambiar, bloqueada }: { fila: Fila; onCambiar: (f: 
   );
 }
 
+function FilaIgnorada({ item, onIncluir }: { item: ItemImportacion; onIncluir: () => void }) {
+  return (
+    <View style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: COLORES.line }}>
+      <Texto variante="secundario" tamano={13}>{`«${item.linea.texto}»`}</Texto>
+      <BotonLinea texto="Incluir" etiqueta={`Incluir ${item.linea.texto}`} onPress={onIncluir} />
+    </View>
+  );
+}
+
+function avisoDeBusqueda(motivo: 'limite' | 'errores' | null, fallidas: number, quedan: number): string | null {
+  if (motivo === 'limite') return `Se ha llegado al límite de búsquedas: ${quedan} quedan sin emparejar`;
+  if (motivo === 'errores') return `setlist.fm ha fallado ${fallidas} veces: se ha dejado de buscar y ${quedan} conciertos quedan sin emparejar`;
+  if (fallidas > 0) return `setlist.fm ha fallado en ${fallidas} ${fallidas === 1 ? 'búsqueda' : 'búsquedas'}: esos conciertos quedan sin emparejar`;
+  return null;
+}
+
 function Aviso({ texto }: { texto: string }) {
   return (
     <View style={{ marginTop: 10 }} accessibilityLiveRegion="polite">
@@ -240,6 +262,7 @@ export default function Importar() {
   const lectura = useRef(0);
   // Evita dos guardados a la vez (doble pulsación).
   const guardandoRef = useRef(false);
+  const [verIgnoradas, setVerIgnoradas] = useState(false);
 
   useEffect(
     () => () => {
@@ -258,25 +281,34 @@ export default function Importar() {
     const hoy = hoyLocal();
     let avisoReglas = false;
     try {
-      const tandas = partirEnTandas(lineas);
-      let items: ItemImportacion[] = [];
-      for (let t = 0; t < tandas.length; t++) {
-        if (!sigue()) return;
-        setFase({ tipo: 'leyendo', progreso: `Interpretando tanda ${t + 1} de ${tandas.length}`, avisoReglas });
-        let respuesta: LineaIa[] | null;
-        try {
-          respuesta = await interpretarConIa(tandas[t]);
-        } catch {
-          respuesta = null;
-        }
-        if (!sigue()) return;
-        if (respuesta === null) avisoReglas = true;
-        items = items.concat(combinar(tandas[t], respuesta, hoy));
-      }
-
+      // Primero lo ya guardado: esas líneas no se mandan a la IA (reimportar no gasta cuota) y, si falla, no se gasta nada.
       setFase({ tipo: 'leyendo', progreso: 'Comprobando lo que ya tienes guardado', avisoReglas });
       const existentes = await leerExistentes();
       if (!sigue()) return;
+      const { conocidas, nuevas } = separarPorClave(lineas, existentes.claves);
+      const tandas = partirEnTandas(nuevas);
+      let items: ItemImportacion[] = combinar(conocidas, null, hoy);
+      // Tras el primer rechazo de `ai` (límite diario incluido) no se insiste: el resto va por reglas.
+      let iaActiva = true;
+      for (let t = 0; t < tandas.length; t++) {
+        if (!sigue()) return;
+        setFase({ tipo: 'leyendo', progreso: `Interpretando tanda ${t + 1} de ${tandas.length}`, avisoReglas });
+        let respuesta: LineaIa[] | null = null;
+        if (iaActiva) {
+          try {
+            respuesta = await interpretarConIa(tandas[t]);
+          } catch {
+            respuesta = null;
+          }
+        }
+        if (!sigue()) return;
+        if (respuesta === null) {
+          avisoReglas = true;
+          iaActiva = false;
+        }
+        items = items.concat(combinar(tandas[t], respuesta, hoy));
+      }
+      items.sort((x, y) => x.linea.n - y.linea.n);
       items = marcarYaGuardados(items, existentes);
 
       const buscar = async (artista: string, fecha: string): Promise<SetlistEncontrado[]> => {
@@ -296,12 +328,13 @@ export default function Importar() {
       if (!sigue()) return;
 
       const quedan = emparejados.items.filter((i) => i.estado === 'sin_emparejar').length;
+      const avisoBusqueda = avisoDeBusqueda(emparejados.motivo, emparejados.fallidas, quedan);
       setFase({
         tipo: 'revisar',
         revision: {
           filas: emparejados.items.map((item) => ({ item, previo: null })),
           avisoReglas,
-          quedanSinEmparejar: emparejados.cortado ? quedan : null,
+          avisoBusqueda,
         },
         error: null,
       });
@@ -328,19 +361,19 @@ export default function Importar() {
     if (guardandoRef.current) return;
     const items = revision.filas.map((f) => f.item);
     const elementos = aElementosLote(items);
-    const noEntendidas = items.filter((i) => i.incluir && i.estado === 'pendiente').length;
+    const noEntendidas = items.filter((i) => i.estado === 'ignorada' || (i.incluir && i.estado === 'pendiente')).length;
     // Las ya guardadas se quitan en la app y no llegan al servidor: se suman aquí.
     const yaEnApp = resumen(items).yaGuardados;
     if (elementos.length === 0) {
       // Nada nuevo (p. ej. al reimportar la misma nota): sin llamada al servidor.
-      setFase({ tipo: 'hecho', creados: 0, yaEstaban: yaEnApp, noEntendidas });
+      setFase({ tipo: 'hecho', creados: 0, yaEstaban: yaEnApp, noEntendidas, avisoBusqueda: revision.avisoBusqueda });
       return;
     }
     guardandoRef.current = true;
     setFase({ tipo: 'guardando', revision });
     try {
       const r = await guardarLote(elementos);
-      setFase({ tipo: 'hecho', creados: r.creados, yaEstaban: r.yaEstaban + yaEnApp, noEntendidas });
+      setFase({ tipo: 'hecho', creados: r.creados, yaEstaban: r.yaEstaban + yaEnApp, noEntendidas, avisoBusqueda: revision.avisoBusqueda });
       void recargar();
     } catch (e) {
       const mensaje = e instanceof Error ? e.message : 'No se ha podido guardar. Inténtalo otra vez.';
@@ -398,6 +431,7 @@ export default function Importar() {
     const { revision } = fase;
     const items = revision.filas.map((f) => f.item);
     const r = resumen(items);
+    const ignoradas = revision.filas.filter((f) => f.item.estado === 'ignorada');
     const hayQueGuardar = aElementosLote(items).length > 0;
     const error = fase.tipo === 'revisar' ? fase.error : null;
     contenido = (
@@ -428,15 +462,37 @@ export default function Importar() {
             {r.noAsistidos > 0 ? <Texto variante="secundario">{`${r.noAsistidos} no asistidos`}</Texto> : null}
           </View>
         ) : null}
-        {revision.quedanSinEmparejar !== null ? (
-          <Aviso texto={`Se ha llegado al límite de búsquedas: ${revision.quedanSinEmparejar} quedan sin emparejar`} />
+        {r.quitadas > 0 ? (
+          <View style={{ marginTop: 10 }}>
+            <Texto variante="secundario">{`${r.quitadas} ${r.quitadas === 1 ? 'quitada' : 'quitadas'}`}</Texto>
+          </View>
         ) : null}
+        {revision.avisoBusqueda !== null ? <Aviso texto={revision.avisoBusqueda} /> : null}
 
         <View style={{ marginTop: 8 }}>
           {revision.filas.map((f) => (
             <FilaLinea key={f.item.linea.n} fila={f} onCambiar={(nueva) => cambiarFila(f.item.linea.n, nueva)} bloqueada={fase.tipo === 'guardando'} />
           ))}
         </View>
+
+        {ignoradas.length > 0 ? (
+          <View style={{ marginTop: 14 }}>
+            <BotonLinea
+              texto={`${verIgnoradas ? 'Ocultar' : 'Ver'} ${ignoradas.length} ${ignoradas.length === 1 ? 'línea ignorada' : 'líneas ignoradas'}`}
+              etiqueta={`${verIgnoradas ? 'Ocultar' : 'Ver'} las líneas ignoradas`}
+              onPress={() => setVerIgnoradas((v) => !v)}
+            />
+            {verIgnoradas
+              ? ignoradas.map((f) =>
+                  fase.tipo === 'guardando' ? (
+                    <Texto key={f.item.linea.n} variante="secundario" tamano={13}>{`«${f.item.linea.texto}»`}</Texto>
+                  ) : (
+                    <FilaIgnorada key={f.item.linea.n} item={f.item} onIncluir={() => cambiarFila(f.item.linea.n, { item: incluirIgnorada(f.item), previo: null })} />
+                  ),
+                )
+              : null}
+          </View>
+        ) : null}
 
         <View style={{ marginTop: 18, gap: 12 }}>
           {!hayQueGuardar ? <Aviso texto="Ya tienes todo en Encore." /> : null}
@@ -464,6 +520,7 @@ export default function Importar() {
           <View style={{ marginTop: 10 }}>
             <Texto>{`Guardados ${fase.creados} · ${fase.yaEstaban} ya estaban · ${fase.noEntendidas} líneas no entendidas`}</Texto>
           </View>
+          {fase.avisoBusqueda !== null ? <Aviso texto={fase.avisoBusqueda} /> : null}
         </View>
         <View style={{ marginTop: 24 }}>
           <Boton texto="Ir a Inicio" tipo="principal" onPress={irAInicio} />

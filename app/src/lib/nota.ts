@@ -11,7 +11,7 @@ export type LineaNota = { n: number; texto: string; anioBloque: number | null; c
 export type MotivoPendiente = 'sin_artista' | 'sin_fecha' | 'fecha_aproximada' | 'dudosa';
 export type Interpretacion =
   | { tipo: 'concierto'; artista: string; fecha: Fecha; fui: boolean; acompanantes: string[]; comentario: string | null }
-  | { tipo: 'festival'; nombre: string; anio: number; acompanantes: string[]; comentario: string | null }
+  | { tipo: 'festival'; nombre: string; anio: number; fui: boolean; acompanantes: string[]; comentario: string | null }
   | { tipo: 'pendiente'; motivo: MotivoPendiente; artista: string | null; fecha: Fecha | null; precision: PrecisionFecha | null }
   | { tipo: 'ignorar' };
 

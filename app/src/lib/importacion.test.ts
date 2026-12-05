@@ -8,8 +8,10 @@ import {
   combinar,
   elegirSetlist,
   emparejar,
+  incluirIgnorada,
   marcarYaGuardados,
   resumen,
+  separarPorClave,
   type EstadoItem,
   type ItemImportacion,
   type LineaIa,
@@ -95,6 +97,7 @@ test('aInterpretacion: ignorar, dudosa, sin día, sin año, sin nombre y festiva
     tipo: 'festival',
     nombre: 'Mad Cool',
     anio: 2026,
+    fui: true,
     acompanantes: [],
     comentario: null,
   });
@@ -360,17 +363,96 @@ test('aElementosLote: sin artista o con fecha fuera de rango pasa a pendiente', 
 // ── resumen ──
 
 test('resumen cuenta cada estado', () => {
-  const estados: EstadoItem[] = ['emparejado', 'sin_emparejar', 'proximo', 'no_asistido', 'festival', 'pendiente', 'ya_guardado', 'ignorada'];
+  const estados: EstadoItem[] = ['emparejado', 'sin_emparejar', 'proximo', 'no_asistido', 'festival', 'festival_no_asistido', 'pendiente', 'ya_guardado', 'ignorada'];
   const [base] = combinar([linea(1, '✅ Muse 12/06')], null, HOY);
   const items = estados.map((estado) => ({ ...base, estado }));
   assert.deepEqual(resumen(items), {
-    total: 8,
-    entendidas: 6,
+    total: 9,
+    entendidas: 7,
     conciertos: 2,
     festivales: 1,
     proximos: 1,
     revisar: 2,
-    noAsistidos: 1,
+    noAsistidos: 2,
     yaGuardados: 1,
+    ignoradas: 1,
+    quitadas: 0,
   });
+});
+
+test('resumen: quitar una línea baja los recuentos y la cuenta como quitada', () => {
+  const items = combinar([linea(1, '✅ Muse 12/06'), linea(2, '✅ Dos 13/06'), linea(3, '??')], null, HOY);
+  const quitando = items.map((i, k) => (k === 0 ? { ...i, incluir: false } : i));
+  const r = resumen(quitando);
+  assert.equal(r.conciertos, 1);
+  assert.equal(r.quitadas, 1);
+  assert.equal(r.total, 3);
+});
+
+// ── festivales no asistidos, ignoradas y líneas conocidas ──
+
+test('combinar: un festival con fui=false empieza fuera y se puede incluir', () => {
+  const [item] = combinar([linea(1, 'Mad Cool 2027')], [ia(1, { tipo: 'festival', nombre: 'Mad Cool', anio: 2027, fui: false })], HOY);
+  assert.equal(item.estado, 'festival_no_asistido');
+  assert.equal(item.incluir, false);
+  assert.deepEqual(aElementosLote([item]), []);
+  assert.equal(aElementosLote([{ ...item, incluir: true }]).length, 1);
+});
+
+test('incluirIgnorada: pasa la línea a pendiente dudosa con su texto', () => {
+  const [item] = combinar([linea(1, 'BarryB 14/02')], [ia(1, { tipo: 'ignorar' })], HOY);
+  assert.equal(item.estado, 'ignorada');
+  const nuevo = incluirIgnorada(item);
+  assert.equal(nuevo.estado, 'pendiente');
+  assert.equal(nuevo.incluir, true);
+  const [el] = aElementosLote([nuevo]) as { tipo: string; motivo: string; texto: string }[];
+  assert.equal(el.tipo, 'pendiente');
+  assert.equal(el.motivo, 'dudosa');
+  assert.equal(el.texto, 'BarryB 14/02');
+  assert.equal(incluirIgnorada({ ...item, estado: 'pendiente' }).estado, 'pendiente');
+});
+
+test('separarPorClave: separa las líneas ya guardadas de las nuevas', () => {
+  const lineas = [linea(1, 'A 01/01'), linea(2, 'B 02/01'), linea(3, 'C 03/01')];
+  const r = separarPorClave(lineas, new Set([lineas[1].clave]));
+  assert.deepEqual(r.conocidas.map((l) => l.n), [2]);
+  assert.deepEqual(r.nuevas.map((l) => l.n), [1, 3]);
+});
+
+test('emparejar: tras 5 errores seguidos corta y cuenta los fallos', async () => {
+  const lineas = Array.from({ length: 8 }, (_, k) => linea(k + 1, `✅ Grupo${k} 1${k}/06`));
+  const items = combinar(lineas, null, HOY);
+  let llamadas = 0;
+  const r = await emparejar(
+    items,
+    async () => {
+      llamadas++;
+      throw new Error('502');
+    },
+    () => {},
+  );
+  assert.equal(r.cortado, true);
+  assert.equal(r.motivo, 'errores');
+  assert.equal(r.fallidas, 5);
+  assert.equal(llamadas, 5);
+  assert.equal(r.items.filter((i) => i.estado === 'sin_emparejar').length, 8);
+});
+
+test('emparejar: un acierto reinicia la racha de errores', async () => {
+  const lineas = Array.from({ length: 12 }, (_, k) => linea(k + 1, `✅ Grupo${k} 1${k % 10}/06`));
+  const items = combinar(lineas, null, HOY);
+  let llamadas = 0;
+  const r = await emparejar(
+    items,
+    async (artista) => {
+      llamadas++;
+      if (llamadas % 5 === 0) return [setlist(artista)];
+      throw new Error('502');
+    },
+    () => {},
+  );
+  assert.equal(r.cortado, false);
+  assert.equal(r.motivo, null);
+  assert.equal(r.fallidas, 10);
+  assert.equal(llamadas, 12);
 });
