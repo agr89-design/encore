@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Seccion } from '../../components/bloques.tsx';
 import { Cabecera } from '../../components/Cabecera.tsx';
 import { Entrada } from '../../components/Entrada.tsx';
@@ -11,6 +11,7 @@ import { NoEncontrado } from '../../components/NoEncontrado.tsx';
 import { Atribucion } from '../../components/Atribucion.tsx';
 import { Boton, Pantalla, Texto } from '../../components/ui.tsx';
 import type { Cancion } from '../../datos/tipos.ts';
+import { borrarConcierto } from '../../lib/datos.ts';
 import { numeroEnHistoria } from '../../lib/historia.ts';
 import { useHistoria } from '../../state/Historia.tsx';
 import { COLORES, FUENTES, MEDIDAS } from '../../theme/tokens.ts';
@@ -39,6 +40,27 @@ export default function FichaConcierto() {
   // El favorito local solo existe una vez pulsado; mientras, manda el dato guardado.
   const [favoritoLocal, setFavoritoLocal] = useState<boolean | null>(null);
   const favorito = favoritoLocal ?? concierto?.favorito ?? false;
+  const [confirmando, setConfirmando] = useState(false);
+  const [borrando, setBorrando] = useState(false);
+  const borrandoRef = useRef(false);
+  const [errorBorrar, setErrorBorrar] = useState<string | null>(null);
+
+  async function borrar(idConcierto: string) {
+    if (borrandoRef.current) return;
+    borrandoRef.current = true;
+    setBorrando(true);
+    setErrorBorrar(null);
+    try {
+      await borrarConcierto(idConcierto);
+      await recargar();
+      router.replace('/');
+    } catch (e) {
+      setErrorBorrar(e instanceof Error ? e.message : 'No se ha podido borrar. Inténtalo otra vez.');
+    } finally {
+      borrandoRef.current = false;
+      setBorrando(false);
+    }
+  }
 
   if (!concierto) {
     if (cargando) {
@@ -152,6 +174,42 @@ export default function FichaConcierto() {
           <Atribucion url={concierto.setlistfmUrl ?? null} />
         </Seccion>
       )}
+
+      <View style={{ marginTop: 40, gap: 12 }}>
+        {confirmando ? (
+          <>
+            <View accessibilityLiveRegion="polite">
+              <Texto>¿Borrar este concierto? No se puede deshacer.</Texto>
+            </View>
+            {borrando ? (
+              <View style={{ height: MEDIDAS.botonAlto, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="Borrando">
+                <ActivityIndicator color={COLORES.accent} />
+              </View>
+            ) : (
+              <>
+                <Boton texto="Sí, borrar" tipo="principal" onPress={() => void borrar(concierto.id)} />
+                <Boton
+                  texto="Cancelar"
+                  tipo="secundario"
+                  onPress={() => {
+                    setConfirmando(false);
+                    setErrorBorrar(null);
+                  }}
+                />
+              </>
+            )}
+          </>
+        ) : (
+          <Boton texto="Borrar concierto" tipo="secundario" onPress={() => setConfirmando(true)} />
+        )}
+        {errorBorrar ? (
+          <View accessibilityLiveRegion="polite">
+            <Texto variante="secundario" color={COLORES.accent}>
+              {errorBorrar}
+            </Texto>
+          </View>
+        ) : null}
+      </View>
     </Pantalla>
   );
 }

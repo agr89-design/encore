@@ -60,3 +60,9 @@ export async function crearConcierto(n: NuevoConcierto): Promise<string> {
   if (error || typeof data !== 'string') throw new Error(mensajeAlGuardar(error));
   return data;
 }
+
+/** Borra un concierto (sus canciones y acompañantes se van con él). Falla si no se borra exactamente una fila. */
+export async function borrarConcierto(id: string): Promise<void> {
+  const { data, error } = await supabase.from('conciertos').delete().eq('id', id).select('id');
+  if (error || !data || data.length !== 1) throw new Error('No se ha podido borrar. Inténtalo otra vez.');
+}
