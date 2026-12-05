@@ -175,7 +175,7 @@ function BotonLinea({ texto, etiqueta, onPress }: { texto: string; etiqueta: str
   );
 }
 
-function FilaLinea({ fila, onCambiar }: { fila: Fila; onCambiar: (f: Fila) => void }) {
+function FilaLinea({ fila, onCambiar, bloqueada }: { fila: Fila; onCambiar: (f: Fila) => void; bloqueada: boolean }) {
   const { item } = fila;
   if (item.estado === 'ignorada') return null;
   const e = ESTADOS[item.estado];
@@ -194,7 +194,7 @@ function FilaLinea({ fila, onCambiar }: { fila: Fila; onCambiar: (f: Fila) => vo
       <View style={{ alignSelf: 'flex-start', marginTop: 6, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: e.fondo, borderWidth: e.borde ? 1 : 0, borderColor: e.borde }}>
         <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 11, letterSpacing: 1, color: e.color, textTransform: 'uppercase' }}>{item.incluir || !editable ? e.texto : 'Quitada'}</Text>
       </View>
-      {editable ? (
+      {editable && !bloqueada ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, marginTop: 4 }}>
           <BotonLinea
             texto={item.incluir ? 'Quitar' : 'Incluir'}
@@ -238,6 +238,8 @@ export default function Importar() {
   const [fase, setFase] = useState<Fase>({ tipo: 'pegar', error: null });
   // Cada lectura tiene su número; cancelar o salir de la pantalla lo cambia y los bucles paran.
   const lectura = useRef(0);
+  // Evita dos guardados a la vez (doble pulsación).
+  const guardandoRef = useRef(false);
 
   useEffect(
     () => () => {
@@ -323,16 +325,28 @@ export default function Importar() {
   }
 
   async function guardar(revision: Revision) {
-    setFase({ tipo: 'guardando', revision });
+    if (guardandoRef.current) return;
     const items = revision.filas.map((f) => f.item);
+    const elementos = aElementosLote(items);
+    const noEntendidas = items.filter((i) => i.incluir && i.estado === 'pendiente').length;
+    // Las ya guardadas se quitan en la app y no llegan al servidor: se suman aquí.
+    const yaEnApp = resumen(items).yaGuardados;
+    if (elementos.length === 0) {
+      // Nada nuevo (p. ej. al reimportar la misma nota): sin llamada al servidor.
+      setFase({ tipo: 'hecho', creados: 0, yaEstaban: yaEnApp, noEntendidas });
+      return;
+    }
+    guardandoRef.current = true;
+    setFase({ tipo: 'guardando', revision });
     try {
-      const r = await guardarLote(aElementosLote(items));
-      const noEntendidas = items.filter((i) => i.incluir && i.estado === 'pendiente').length;
-      setFase({ tipo: 'hecho', creados: r.creados, yaEstaban: r.yaEstaban, noEntendidas });
+      const r = await guardarLote(elementos);
+      setFase({ tipo: 'hecho', creados: r.creados, yaEstaban: r.yaEstaban + yaEnApp, noEntendidas });
       void recargar();
     } catch (e) {
       const mensaje = e instanceof Error ? e.message : 'No se ha podido guardar. Inténtalo otra vez.';
       setFase({ tipo: 'revisar', revision, error: `${mensaje} Lo ya guardado no se duplicará si vuelves a intentarlo.` });
+    } finally {
+      guardandoRef.current = false;
     }
   }
 
@@ -420,11 +434,12 @@ export default function Importar() {
 
         <View style={{ marginTop: 8 }}>
           {revision.filas.map((f) => (
-            <FilaLinea key={f.item.linea.n} fila={f} onCambiar={(nueva) => cambiarFila(f.item.linea.n, nueva)} />
+            <FilaLinea key={f.item.linea.n} fila={f} onCambiar={(nueva) => cambiarFila(f.item.linea.n, nueva)} bloqueada={fase.tipo === 'guardando'} />
           ))}
         </View>
 
         <View style={{ marginTop: 18, gap: 12 }}>
+          {!hayQueGuardar ? <Aviso texto="Ya tienes todo en Encore." /> : null}
           {error ? <Aviso texto={error} /> : null}
           {fase.tipo === 'guardando' ? (
             <Progreso texto="Guardando" />
@@ -432,8 +447,7 @@ export default function Importar() {
             <Boton
               texto={error ? 'Reintentar' : 'Guardar'}
               tipo="principal"
-              desactivado={!hayQueGuardar}
-              onPress={hayQueGuardar ? () => void guardar(revision) : undefined}
+              onPress={() => void guardar(revision)}
             />
           )}
           <Text style={{ fontFamily: FUENTES.texto, fontSize: 12, color: COLORES.muted, textAlign: 'center' }}>Las fechas futuras se guardan en Próximos</Text>
