@@ -34,7 +34,7 @@
 
 ---
 
-### Tarea 1: Pendientes de la fase 1 en `lib`
+### Task 1: Pendientes de la fase 1 en `lib`
 
 **Archivos:**
 - Crear: `app/src/lib/pantallas.ts`, `app/src/lib/pantallas.test.ts`
@@ -99,7 +99,7 @@ test('ranking desempata con orden español (ñ va tras n)', () => {
 
 ---
 
-### Tarea 2: Dependencias y configuración
+### Task 2: Dependencias y configuración
 
 **Archivos:**
 - Modificar: `app/package.json`, `app/package-lock.json`
@@ -141,7 +141,7 @@ test('rechaza claves secretas sin mostrarlas', () => {
 
 ---
 
-### Tarea 3: Migración con RLS y su prueba
+### Task 3: Migración con RLS y su prueba
 
 **Archivos:**
 - Crear: `supabase/migrations/20261205100000_esquema_inicial.sql`
@@ -181,7 +181,7 @@ test('rechaza claves secretas sin mostrarlas', () => {
 
 ---
 
-### Tarea 4: Cliente de Supabase y sesión
+### Task 4: Cliente de Supabase y sesión
 
 **Archivos:**
 - Crear: `app/src/lib/env.ts` (llama a `validarConfiguracion(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_KEY)`, escritas literalmente para que Expo las sustituya; exporta `ENV`)
@@ -201,7 +201,7 @@ test('rechaza claves secretas sin mostrarlas', () => {
 
 ---
 
-### Tarea 5: Pantalla Acceso, rutas protegidas y cerrar sesión
+### Task 5: Pantalla Acceso, rutas protegidas y cerrar sesión
 
 **Archivos:**
 - Crear: `app/src/lib/acceso.ts`, `app/src/lib/acceso.test.ts`
@@ -250,7 +250,7 @@ test('mensajeAlPedir no revela si el email existe', () => {
 
 ---
 
-### Tarea 6: Puesta en marcha con Ale (la hace la sesión principal, no un subagente)
+### Task 6: Puesta en marcha con Ale (la hace la sesión principal, no un subagente)
 
 **Archivos:** `PLAN.md` (fase 2 marcada como hecha, con fecha y lo aplicado), `DISENO.md` si cambia algo de la pantalla.
 
