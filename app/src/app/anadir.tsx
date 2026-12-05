@@ -275,16 +275,16 @@ export default function Anadir() {
     const nuevo = fechaMano && artistaValido ? nuevoAMano({ artista, fecha: fechaMano, sala, ciudad, pais }, conQuien) : null;
     contenido = (
       <>
-        <Campo id="etiqueta-artista" etiqueta="Artista" value={artista} onChangeText={setArtista} maxLength={100} autoCorrect={false} />
+        <Campo id="etiqueta-artista" etiqueta="Artista" value={artista} onChangeText={setArtista} maxLength={200} autoCorrect={false} />
         <Campo id="etiqueta-fecha" etiqueta="Fecha" value={fechaTexto} onChangeText={setFechaTexto} maxLength={10} keyboardType="numbers-and-punctuation" placeholder="DD/MM/AAAA" />
         {fechaTexto.trim() !== '' && !fechaMano ? (
           <View style={{ marginTop: 6 }} accessibilityLiveRegion="polite">
             <Texto variante="secundario">Fecha no válida</Texto>
           </View>
         ) : null}
-        <Campo id="etiqueta-sala" etiqueta="Sala" value={sala} onChangeText={setSala} maxLength={100} />
-        <Campo id="etiqueta-ciudad" etiqueta="Ciudad" value={ciudad} onChangeText={setCiudad} maxLength={100} />
-        <Campo id="etiqueta-pais" etiqueta="País (opcional)" value={pais} onChangeText={setPais} maxLength={100} />
+        <Campo id="etiqueta-sala" etiqueta="Sala" value={sala} onChangeText={setSala} maxLength={200} />
+        <Campo id="etiqueta-ciudad" etiqueta="Ciudad" value={ciudad} onChangeText={setCiudad} maxLength={120} />
+        <Campo id="etiqueta-pais" etiqueta="País (opcional)" value={pais} onChangeText={setPais} maxLength={80} />
         {campoConQuien}
         {pie(nuevo)}
         <View style={{ marginTop: 8, alignItems: 'flex-start' }}>

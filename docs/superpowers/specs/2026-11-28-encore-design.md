@@ -122,12 +122,12 @@ Lienzo: https://claude.ai/artifact/FkkZYED8NZdLrPGZFEg8P4
 - Títulos en Big Shoulders Display, en mayúsculas; texto en Archivo.
 - Botones casi rectos (2 px), en mayúsculas.
 - Icono «apilado»: EN / CO / RE, con RE en naranja.
-- **La entrada de papel es la firma visual de cada concierto**, en lugar de fotos de artistas.
+- **La entrada de papel es la firma visual de cada concierto**, acompañada de la foto del artista de la fase 3.5 (hasta entonces, sus iniciales).
 - Contraste AA en todo el texto y zonas táctiles de al menos 44 px.
 
 ## 10. Decisiones de la revisión (mías, para que Ale las valide)
 
-- **Duplicados:** un concierto es el mismo si coinciden el artista normalizado (sin mayúsculas, tildes ni «The») y la fecha. Si setlist.fm lo empareja, se guarda también su id de artista (mbid).
+- **Duplicados:** un concierto es el mismo si coinciden el artista normalizado (sin mayúsculas, tildes ni «The») y la fecha. Si setlist.fm lo empareja, se guarda también su id de artista (mbid). También es duplicado el mismo `setlistfm_id`.
 - **Fechas aproximadas** (solo mes o solo año): se guardan como «a revisar», no como concierto completo.
 - **Artista ambiguo o no encontrado** en setlist.fm: «sin emparejar» automáticamente.
 - **Festivales al importar:** se crean vacíos, sin conciertos dentro. Los días se intentan deducir de setlist.fm (setlists de ese año cuya sala o evento lleve el nombre del festival); si no aparecen, se ponen a mano. Los conciertos siempre los elige Ale después.
@@ -136,7 +136,7 @@ Lienzo: https://claude.ai/artifact/FkkZYED8NZdLrPGZFEg8P4
 - **Distribución:** Expo Go para probar y APK con EAS para el día a día, como Butaca.
 - **Tipografías:** empaquetadas con `@expo-google-fonts`, como Butaca, sin cargar de Google en tiempo de ejecución.
 - **Fotos de artistas (05-12-2026):** Deezer se descarta por sus condiciones del 27-10-2026 (API solo para desarrolladores aprobados y sin copias locales). Las sustituye Wikidata y Wikimedia Commons a partir del mbid, con autor y licencia de cada foto, en la fase 3.5; la CSP de la web tendrá que permitir `upload.wikimedia.org`. Hasta entonces, solo el hueco con las iniciales.
-- **«Próximo» por la fecha:** el estado guardado es solo `asistido` o `no_asistido`; un concierto es próximo si su fecha es posterior a hoy (hora local).
+- **«Próximo» por la fecha:** el estado guardado es solo `asistido` o `no_asistido`; un concierto es próximo si su fecha es de hoy en adelante (hora local).
 - **Festival sin días:** el año es obligatorio y `inicio`/`fin` son opcionales (ambas o ninguna, dentro de ese año).
 - **Foto propia:** pasa a una fase posterior, porque necesita Supabase Storage. Hasta entonces no está en la v1.
 

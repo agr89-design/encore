@@ -98,6 +98,11 @@ describe('limpiarBusqueda', () => {
     assert.equal(s.url, null);
   });
 
+  it('un mbid válido en mayúsculas sale en minúsculas', () => {
+    const s = limpiarBusqueda(busqueda(setlist({ artist: { name: 'Queen', mbid: MBID.toUpperCase() } }))).setlists[0]!;
+    assert.equal(s.artista.mbid, MBID);
+  });
+
   it('recorta los títulos a 300 y las canciones a 150', () => {
     const largo = limpiarBusqueda(busqueda(setlist({ sets: { set: [{ song: [{ name: 'x'.repeat(400) }] }] } })));
     assert.equal(largo.setlists[0]!.canciones[0]!.titulo.length, 300);

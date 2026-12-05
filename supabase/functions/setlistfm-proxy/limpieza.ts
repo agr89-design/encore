@@ -27,7 +27,7 @@ export const MAX_CANCIONES = 150;
 export const MAX_RESULTADOS = 20;
 
 const ID = /^[0-9a-f]{4,16}$/;
-const MBID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MBID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const PREFIJO_URL = 'https://www.setlist.fm/';
 
 /** 'YYYY-MM-DD' → 'dd-MM-yyyy' (el formato de fecha de setlist.fm). */
@@ -72,6 +72,9 @@ function limpiarSetlist(s: Objeto): SetlistLimpio | null {
   const artista = esObjeto(s.artist) ? s.artist : {};
   const nombre = texto(artista.name, 200);
   if (id === null || fecha === null || nombre === null) return null;
+  // La BD solo acepta mbid en minúsculas: se normaliza antes de validar.
+  const mbidBruto = typeof artista.mbid === 'string' ? artista.mbid.toLowerCase() : '';
+  const mbid = MBID.test(mbidBruto) ? mbidBruto : null;
   const sala = esObjeto(s.venue) ? s.venue : {};
   const ciudad = esObjeto(sala.city) ? sala.city : {};
   const pais = esObjeto(ciudad.country) ? ciudad.country : {};
@@ -80,7 +83,7 @@ function limpiarSetlist(s: Objeto): SetlistLimpio | null {
     id,
     url: typeof s.url === 'string' && s.url.startsWith(PREFIJO_URL) && s.url.length <= 300 ? s.url : null,
     fecha,
-    artista: { nombre, mbid: typeof artista.mbid === 'string' && MBID.test(artista.mbid) ? artista.mbid : null },
+    artista: { nombre, mbid },
     sala: texto(sala.name, 200),
     ciudad: texto(ciudad.name, 120),
     pais: texto(pais.name, 80),

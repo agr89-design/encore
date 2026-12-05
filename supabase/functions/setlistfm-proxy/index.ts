@@ -115,49 +115,54 @@ async function ejecutar(op: OperacionT): Promise<BusquedaLimpia> {
 // ── Servidor ────────────────────────────────────────────────
 Deno.serve(async (req) => {
   const origen = req.headers.get('Origin');
-
-  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cabecerasCors(origen) });
-  if (req.method !== 'POST') return respuesta({ error: 'método no permitido' }, 405, origen);
-  // Desde un navegador, solo los orígenes permitidos (las apps nativas no envían Origin).
-  if (origen && !ORIGENES.includes(origen)) return respuesta({ error: 'origen no permitido' }, 403, origen);
-  if (!SETLISTFM_API_KEY || !SUPABASE_URL || !SUPABASE_ANON_KEY) return respuesta({ error: 'configuración incompleta' }, 500, origen);
-
-  // 1 · Sesión válida, comprobada contra Supabase Auth
-  const autorizacion = req.headers.get('Authorization') ?? '';
-  const token = autorizacion.startsWith('Bearer ') ? autorizacion.slice(7) : '';
-  if (!token) return respuesta({ error: 'sin sesión' }, 401, origen);
-  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    global: { headers: { Authorization: `Bearer ${token}` } },
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: usuario, error: errorUsuario } = await supabase.auth.getUser(token);
-  if (errorUsuario || !usuario.user) return respuesta({ error: 'sin sesión' }, 401, origen);
-
-  // 2 · Entrada: tamaño (en bytes), JSON y operación en la lista blanca
-  const declarado = Number(req.headers.get('Content-Length') ?? '0');
-  if (declarado > MAX_CUERPO) return respuesta({ error: 'petición demasiado grande' }, 413, origen);
-  const bytes = new Uint8Array(await req.arrayBuffer());
-  if (bytes.byteLength > MAX_CUERPO) return respuesta({ error: 'petición demasiado grande' }, 413, origen);
-  let json: unknown;
   try {
-    json = JSON.parse(new TextDecoder().decode(bytes));
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cabecerasCors(origen) });
+    if (req.method !== 'POST') return respuesta({ error: 'método no permitido' }, 405, origen);
+    // Desde un navegador, solo los orígenes permitidos (las apps nativas no envían Origin).
+    if (origen && !ORIGENES.includes(origen)) return respuesta({ error: 'origen no permitido' }, 403, origen);
+    if (!SETLISTFM_API_KEY || !SUPABASE_URL || !SUPABASE_ANON_KEY) return respuesta({ error: 'configuración incompleta' }, 500, origen);
+
+    // 1 · Sesión válida, comprobada contra Supabase Auth
+    const autorizacion = req.headers.get('Authorization') ?? '';
+    const token = autorizacion.startsWith('Bearer ') ? autorizacion.slice(7) : '';
+    if (!token) return respuesta({ error: 'sin sesión' }, 401, origen);
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: usuario, error: errorUsuario } = await supabase.auth.getUser(token);
+    if (errorUsuario || !usuario.user) return respuesta({ error: 'sin sesión' }, 401, origen);
+
+    // 2 · Entrada: tamaño (en bytes), JSON y operación en la lista blanca
+    const declarado = Number(req.headers.get('Content-Length') ?? '0');
+    if (declarado > MAX_CUERPO) return respuesta({ error: 'petición demasiado grande' }, 413, origen);
+    const bytes = new Uint8Array(await req.arrayBuffer());
+    if (bytes.byteLength > MAX_CUERPO) return respuesta({ error: 'petición demasiado grande' }, 413, origen);
+    let json: unknown;
+    try {
+      json = JSON.parse(new TextDecoder().decode(bytes));
+    } catch {
+      return respuesta({ error: 'JSON no válido' }, 400, origen);
+    }
+    const op = Operacion.safeParse(json);
+    if (!op.success) return respuesta({ error: 'operación no permitida' }, 400, origen);
+
+    // 3 · Límite de peticiones por usuario (30 por minuto, fijado en la función SQL)
+    const { data: dentro, error: errorLimite } = await supabase.rpc('consumir_limite');
+    if (errorLimite) return respuesta({ error: 'error interno' }, 500, origen);
+    if (dentro !== true) return respuesta({ error: 'demasiadas peticiones' }, 429, origen);
+
+    // 4 · Llamada a setlist.fm (en los logs, solo la operación y el estado; nunca la clave ni el cuerpo)
+    try {
+      return respuesta(await ejecutar(op.data), 200, origen);
+    } catch (e) {
+      const motivo = e instanceof Error && e.message.startsWith('setlist.fm ') ? e.message : 'sin respuesta';
+      console.error('setlistfm-proxy', op.data.op, motivo);
+      return respuesta({ error: 'setlist.fm no responde' }, 502, origen);
+    }
   } catch {
-    return respuesta({ error: 'JSON no válido' }, 400, origen);
-  }
-  const op = Operacion.safeParse(json);
-  if (!op.success) return respuesta({ error: 'operación no permitida' }, 400, origen);
-
-  // 3 · Límite de peticiones por usuario (30 por minuto, fijado en la función SQL)
-  const { data: dentro, error: errorLimite } = await supabase.rpc('consumir_limite');
-  if (errorLimite) return respuesta({ error: 'error interno' }, 500, origen);
-  if (dentro !== true) return respuesta({ error: 'demasiadas peticiones' }, 429, origen);
-
-  // 4 · Llamada a setlist.fm (en los logs, solo la operación y el estado; nunca la clave ni el cuerpo)
-  try {
-    return respuesta(await ejecutar(op.data), 200, origen);
-  } catch (e) {
-    const motivo = e instanceof Error && e.message.startsWith('setlist.fm ') ? e.message : 'sin respuesta';
-    console.error('setlistfm-proxy', op.data.op, motivo);
-    return respuesta({ error: 'setlist.fm no responde' }, 502, origen);
+    // Solo un mensaje fijo: nunca el cuerpo, el token, la clave ni la URL de setlist.fm.
+    console.error('setlistfm-proxy error interno');
+    return respuesta({ error: 'error interno' }, 500, origen);
   }
 });
