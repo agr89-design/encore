@@ -26,7 +26,7 @@ import { COLORES, FUENTES, MEDIDAS } from '../theme/tokens.ts';
 
 // La petición a `ai` admite 32.768 bytes: cada tanda se queda muy por debajo.
 const MAX_BYTES_TANDA = 24000;
-const ESPERA_BUSQUEDA_MS = 700;
+const ESPERA_BUSQUEDA_MS = 1000;
 
 /** Una línea en la revisión. `previo` guarda el concierto original si se pasó a festival, para poder deshacerlo. */
 type Fila = { item: ItemImportacion; previo: ItemImportacion | null };

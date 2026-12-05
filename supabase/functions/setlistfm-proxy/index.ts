@@ -97,10 +97,18 @@ type OperacionT = z.infer<typeof Operacion>;
 async function buscarSetlists(params: Record<string, string>): Promise<BusquedaLimpia> {
   const url = new URL(SETLISTFM_BASE + '/1.0/search/setlists');
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  const res = await fetch(url, {
-    headers: { 'x-api-key': SETLISTFM_API_KEY, Accept: 'application/json', 'Accept-Language': 'es' },
-    signal: AbortSignal.timeout(ESPERA_MAXIMA),
-  });
+  const pedir = () =>
+    fetch(url, {
+      headers: { 'x-api-key': SETLISTFM_API_KEY, Accept: 'application/json', 'Accept-Language': 'es' },
+      signal: AbortSignal.timeout(ESPERA_MAXIMA),
+    });
+  let res = await pedir();
+  if (res.status === 429) {
+    // Límite de setlist.fm: espera un momento y reintenta una sola vez.
+    await res.body?.cancel();
+    await new Promise((r) => setTimeout(r, 1500));
+    res = await pedir();
+  }
   if (res.status === 404) {
     await res.body?.cancel();
     return limpiarBusqueda({});

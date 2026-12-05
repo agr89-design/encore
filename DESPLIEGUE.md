@@ -23,6 +23,8 @@ La migración de la fase 3 (`supabase/migrations/20261205110000_fase_3_setlistfm
 npx --prefix app supabase functions deploy setlistfm-proxy
 ```
 
+Si setlist.fm responde 429 (su propio límite), la función espera 1,5 s y reintenta una sola vez; si vuelve a fallar, responde 502.
+
 Esperado: «Deployed Function setlistfm-proxy». `supabase/config.toml` ya lleva `verify_jwt = false` para esta función: la sesión se comprueba dentro con `auth.getUser`, que funciona con las claves de firma nuevas de Supabase.
 
 **Comprobar sin sesión** contra `https://<proyecto>.supabase.co/functions/v1/setlistfm-proxy`:
