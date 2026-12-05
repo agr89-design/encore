@@ -693,6 +693,52 @@ begin
   end;
 end $$;
 
+-- ── Emparejar un concierto de «Por revisar» (emparejar_concierto), como A y B ──
+insert into public.conciertos (id, artista, fecha, emparejado)
+  values ('c0000000-0000-0000-0000-0000000000a3', 'Por emparejar', '2022-04-02', 'revisar'),
+         ('c0000000-0000-0000-0000-0000000000a4', 'Ya emparejado', '2022-04-03', 'si');
+insert into public.canciones (concierto_id, posicion, titulo)
+  values ('c0000000-0000-0000-0000-0000000000a3', 1, 'Vieja');
+
+-- B intenta emparejar el concierto de A: excepción y la fila de A queda igual
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+do $$
+begin
+  begin
+    perform public.emparejar_concierto('c0000000-0000-0000-0000-0000000000a3',
+      '{"sala": "Ajena", "setlistfm_id": "5b6c7d8e"}'::jsonb, '[{"titulo": "Ajena", "en_encore": false}]'::jsonb);
+    insert into resultado values ('B empareja un concierto de A', 1);
+  exception when no_data_found then
+    insert into resultado values ('B empareja un concierto de A', 0);
+  end;
+end $$;
+
+-- A empareja el suyo: queda en «si» con los datos de setlist.fm y su setlist en orden (sustituye al viejo)
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+insert into resultado select 'El concierto de A sigue en revisar tras el intento de B', count(*) from public.conciertos
+  where id = 'c0000000-0000-0000-0000-0000000000a3' and emparejado = 'revisar' and sala is null and setlistfm_id is null;
+select public.emparejar_concierto('c0000000-0000-0000-0000-0000000000a3',
+  '{"sala": "Sala Nueva", "ciudad": "Bilbao", "pais": "España", "setlistfm_id": "5b6c7d8e",
+    "setlistfm_url": "https://www.setlist.fm/setlist/por-emparejar/2022/x.html", "artista_mbid": null}'::jsonb,
+  '[{"titulo": "Primera", "en_encore": false}, {"titulo": "Bis", "en_encore": true}]'::jsonb);
+insert into resultado select 'A empareja su concierto', count(*) from public.conciertos
+  where id = 'c0000000-0000-0000-0000-0000000000a3' and emparejado = 'si' and sala = 'Sala Nueva'
+    and ciudad = 'Bilbao' and setlistfm_id = '5b6c7d8e';
+insert into resultado select 'Canciones de emparejar_concierto en orden', count(*) from public.canciones
+  where concierto_id = 'c0000000-0000-0000-0000-0000000000a3'
+    and ((posicion = 1 and titulo = 'Primera' and not en_encore) or (posicion = 2 and titulo = 'Bis' and en_encore));
+insert into resultado select 'emparejar_concierto no cambia artista ni fecha', count(*) from public.conciertos
+  where id = 'c0000000-0000-0000-0000-0000000000a3' and artista = 'Por emparejar' and fecha = '2022-04-02';
+do $$
+begin
+  begin
+    perform public.emparejar_concierto('c0000000-0000-0000-0000-0000000000a4', '{"sala": "Otra"}'::jsonb, '[]'::jsonb);
+    insert into resultado values ('A empareja un concierto que ya no está en revisar', 1);
+  exception when no_data_found then
+    insert into resultado values ('A empareja un concierto que ya no está en revisar', 0);
+  end;
+end $$;
+
 -- anon no lee pendientes ni gasta límites
 reset role;
 set local role anon;
@@ -871,8 +917,16 @@ begin
   if (select valor from resultado where paso = 'Llamada 21 a consumir_limite_de ia') is distinct from 0 then raise exception 'FALLO: consumir_limite_de deja pasar la llamada 21 de ia en una hora'; end if;
   if (select valor from resultado where paso = 'authenticated lee limite_usos') is distinct from 0 then raise exception 'FALLO: authenticated puede leer limite_usos'; end if;
 
+  -- Emparejar desde «Por revisar»
+  if (select valor from resultado where paso = 'B empareja un concierto de A') is distinct from 0 then raise exception 'FALLO: B ha emparejado un concierto de A'; end if;
+  if (select valor from resultado where paso = 'El concierto de A sigue en revisar tras el intento de B') is distinct from 1 then raise exception 'FALLO: el intento de B ha cambiado el concierto de A'; end if;
+  if (select valor from resultado where paso = 'A empareja su concierto') is distinct from 1 then raise exception 'FALLO: emparejar_concierto no deja el concierto emparejado con sus datos'; end if;
+  if (select valor from resultado where paso = 'Canciones de emparejar_concierto en orden') is distinct from 2 then raise exception 'FALLO: emparejar_concierto no sustituye el setlist en orden'; end if;
+  if (select valor from resultado where paso = 'emparejar_concierto no cambia artista ni fecha') is distinct from 1 then raise exception 'FALLO: emparejar_concierto cambia el artista o la fecha'; end if;
+  if (select valor from resultado where paso = 'A empareja un concierto que ya no está en revisar') is distinct from 0 then raise exception 'FALLO: emparejar_concierto acepta un concierto que no está en revisar'; end if;
+
   -- Cada paso se ha apuntado una sola vez (ninguno se ha saltado)
-  if (select count(*) from resultado) is distinct from 115 or (select count(distinct paso) from resultado) is distinct from 115 then
+  if (select count(*) from resultado) is distinct from 121 or (select count(distinct paso) from resultado) is distinct from 121 then
     raise exception 'FALLO: faltan o sobran pasos en la prueba (% apuntados)', (select count(*) from resultado);
   end if;
 

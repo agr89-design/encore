@@ -1,5 +1,5 @@
 import type { Concierto, Fecha, Festival, PrecisionFecha } from '../datos/tipos.ts';
-import { aConcierto, mensajeAlGuardar, type FilaConciertoBD, type NuevoConcierto } from './conciertos.ts';
+import { aConcierto, mensajeAlGuardar, nuevoDesdeSetlist, type FilaConciertoBD, type NuevoConcierto, type SetlistEncontrado } from './conciertos.ts';
 import { aFotoDeFila, aFotosDeFuncion, esIncompleto, type EntradaFoto, type FotoLimpia } from './fotos.ts';
 import { aLineasIa, type Existentes, type LineaIa } from './importacion.ts';
 import type { LineaNota, MotivoPendiente } from './nota.ts';
@@ -62,6 +62,14 @@ export async function crearConcierto(n: NuevoConcierto): Promise<string> {
   });
   if (error || typeof data !== 'string') throw new Error(mensajeAlGuardar(error));
   return data;
+}
+
+/** Empareja con setlist.fm un concierto que está en «revisar»: pone sus datos y su setlist y lo deja emparejado. */
+export async function emparejarConcierto(id: string, s: SetlistEncontrado): Promise<void> {
+  const { concierto, canciones } = nuevoDesdeSetlist(s, '');
+  const { artista: _a, fecha: _f, ...datos } = concierto;
+  const { error } = await supabase.rpc('emparejar_concierto', { p_id: id, p_concierto: datos, p_canciones: canciones });
+  if (error) throw new Error(mensajeAlGuardar(error));
 }
 
 /** Borra un concierto (sus canciones y acompañantes se van con él). Falla si no se borra exactamente una fila. */

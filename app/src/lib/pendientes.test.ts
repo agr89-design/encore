@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { leerFechaAproximada } from './fechas.ts';
-import { fechaIsoValida, leerParamsAnadir, textoFormulario, textoMotivo } from './pendientes.ts';
+import type { SetlistEncontrado } from './conciertos.ts';
+import { fechaIsoValida, leerParamsAnadir, resolverBusqueda, TEXTO_SIN_SETLIST, textoFormulario, textoMotivo } from './pendientes.ts';
 
 const ID = '3f1c2b4a-1d2e-4f50-9a6b-7c8d9e0f1a2b';
 
@@ -53,4 +54,24 @@ test('textoFormulario: según la precisión y legible por el formulario', () => 
   for (const [f, p] of [['2019-07-12', 'dia'], ['2019-07-01', 'mes'], ['2019-01-01', 'anio']] as const) {
     assert.deepEqual(leerFechaAproximada(textoFormulario(f, p)), { fecha: f, precision: p });
   }
+});
+
+const setlistDe = (nombre: string, id = '5b6c7d8e'): SetlistEncontrado => ({
+  id,
+  url: null,
+  fecha: '2024-02-24',
+  artista: { nombre, mbid: null },
+  sala: null,
+  ciudad: null,
+  pais: null,
+  gira: null,
+  canciones: [],
+});
+
+test('resolverBusqueda: uno del mismo artista se elige; ninguno o varios dan el aviso', () => {
+  const uno = setlistDe('The 1975');
+  assert.deepEqual(resolverBusqueda('the 1975', [uno]), { setlist: uno });
+  assert.deepEqual(resolverBusqueda('The 1975', []), { aviso: TEXTO_SIN_SETLIST });
+  assert.deepEqual(resolverBusqueda('The 1975', [uno, setlistDe('The 1975', '1234abcd')]), { aviso: TEXTO_SIN_SETLIST });
+  assert.deepEqual(resolverBusqueda('The 1975', [setlistDe('Otro')]), { aviso: TEXTO_SIN_SETLIST });
 });

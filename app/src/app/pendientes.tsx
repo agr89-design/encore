@@ -5,8 +5,9 @@ import { Seccion } from '../components/bloques.tsx';
 import { Cabecera } from '../components/Cabecera.tsx';
 import { FilaConcierto } from '../components/FilaConcierto.tsx';
 import { Boton, Pantalla, Texto, Titular } from '../components/ui.tsx';
-import { dejarSinEmparejar, marcarPendiente, type LineaPendiente } from '../lib/datos.ts';
-import { textoMotivo } from '../lib/pendientes.ts';
+import { dejarSinEmparejar, emparejarConcierto, marcarPendiente, type LineaPendiente } from '../lib/datos.ts';
+import { resolverBusqueda, TEXTO_EMPAREJADO, TEXTO_SIN_RESPUESTA, textoMotivo } from '../lib/pendientes.ts';
+import { buscarConcierto } from '../lib/setlistfm.ts';
 import { useHistoria } from '../state/Historia.tsx';
 import { COLORES } from '../theme/tokens.ts';
 
@@ -17,21 +18,39 @@ export default function Pendientes() {
   const [ocupado, setOcupado] = useState(false);
   const ocupadoRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
 
-  async function hacer(accion: () => Promise<void>) {
+  /** Una acción a la vez. Si devuelve un texto, se muestra como aviso. */
+  async function hacer(accion: () => Promise<string | void>) {
     if (ocupadoRef.current) return;
     ocupadoRef.current = true;
     setOcupado(true);
     setError(null);
+    setAviso(null);
     try {
-      await accion();
+      const texto = await accion();
       await recargar();
+      if (texto) setAviso(texto);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se ha podido actualizar. Inténtalo otra vez.');
     } finally {
       ocupadoRef.current = false;
       setOcupado(false);
     }
+  }
+
+  /** Busca otra vez el setlist (búsqueda normal) y, si hay uno solo del artista, empareja el concierto. */
+  async function buscarOtraVez(c: { id: string; artista: string; fecha: string }): Promise<string> {
+    let setlists;
+    try {
+      setlists = (await buscarConcierto({ artista: c.artista, fecha: c.fecha })).setlists;
+    } catch {
+      return TEXTO_SIN_RESPUESTA;
+    }
+    const r = resolverBusqueda(c.artista, setlists);
+    if ('aviso' in r) return r.aviso;
+    await emparejarConcierto(c.id, r.setlist);
+    return TEXTO_EMPAREJADO;
   }
 
   function anadir(l: LineaPendiente) {
@@ -56,6 +75,12 @@ export default function Pendientes() {
           <Texto variante="secundario" color={COLORES.accent}>
             {error}
           </Texto>
+        </View>
+      ) : null}
+
+      {aviso ? (
+        <View accessibilityLiveRegion="polite">
+          <Texto variante="secundario">{aviso}</Texto>
         </View>
       ) : null}
 
@@ -85,8 +110,13 @@ export default function Pendientes() {
           {sinEmparejar.map((c) => (
             <View key={c.id} style={{ paddingBottom: 14 }}>
               <FilaConcierto concierto={c} onPress={() => router.push(`/concierto/${c.id}`)} />
-              <View style={{ marginTop: 10 }}>
-                <Boton texto="Dejar así" etiqueta={`Dejar así: ${c.artista}`} tipo="secundario" desactivado={ocupado} onPress={() => void hacer(() => dejarSinEmparejar(c.id))} />
+              <View style={{ flexDirection: 'row', gap: 12, marginTop: 10 }}>
+                <View style={{ flex: 1 }}>
+                  <Boton texto="Buscar otra vez" etiqueta={`Buscar otra vez: ${c.artista}`} tipo="principal" desactivado={ocupado} onPress={() => void hacer(() => buscarOtraVez(c))} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Boton texto="Dejar así" etiqueta={`Dejar así: ${c.artista}`} tipo="secundario" desactivado={ocupado} onPress={() => void hacer(() => dejarSinEmparejar(c.id))} />
+                </View>
               </View>
             </View>
           ))}

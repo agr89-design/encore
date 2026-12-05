@@ -44,7 +44,7 @@ Convierte por tandas el texto de la nota en conciertos, festivales y próximos c
 
 **Secreto (una vez, lo pone Ale):** `ANTHROPIC_API_KEY`, la clave de Anthropic de Encore (con límite de gasto de 5 €/mes en la consola). Se pone en Supabase → *Edge Functions* → *Secrets* o con `npx --prefix app supabase secrets set ANTHROPIC_API_KEY=...` en su propia terminal; nunca pasa por el chat, el repositorio ni la app. `ALLOWED_ORIGINS`, `SUPABASE_URL` y `SUPABASE_ANON_KEY` son los de `setlistfm-proxy`.
 
-La migración de la fase 4 (`supabase/migrations/20261205140000_fase_4_importar.sql`, con `consumir_limite_de` e `importar_lote`) tiene que estar aplicada antes; si no, la función responde 500. Antes de aplicarla se ensaya pegándola en el SQL Editor entre `begin;` y `rollback;` y después `supabase/tests/rls.sql`, que debe terminar en «RLS OK» (115 pasos).
+La migración de la fase 4 (`supabase/migrations/20261205140000_fase_4_importar.sql`, con `consumir_limite_de` e `importar_lote`) tiene que estar aplicada antes; si no, la función responde 500. Antes de aplicarla se ensaya pegándola en el SQL Editor entre `begin;` y `rollback;` y después `supabase/tests/rls.sql`, que debe terminar en «RLS OK» (121 pasos).
 
 **Desplegar** (con el OK de Ale; `supabase/config.toml` lleva `verify_jwt = false` para esta función, igual que las otras):
 
@@ -57,6 +57,12 @@ Como `setlistfm-proxy` y `fotos-artistas` pasan a usar `consumir_limite_de`, se 
 **Comprobar sin sesión** contra `https://<proyecto>.supabase.co/functions/v1/ai`: `POST` sin `Authorization` → 401; `POST` con `Origin: https://evil.example` → 403; `GET` → 405.
 
 **Errores que puede devolver:** 400 (JSON o cuerpo no válidos), 401 (sin sesión), 403 (origen), 405 (método), 413 (cuerpo demasiado grande), 429 (límite), 500 (configuración o límite), 502 (Anthropic falla o tarda más de 60 s, tras un reintento). En los logs solo aparece «ai anthropic <estado>». Cada tanda cuesta como mucho unos 0,004 $ (8192 tokens de salida).
+
+### Migración `emparejar_concierto` («Buscar otra vez» en Por revisar)
+
+`supabase/migrations/20261206100000_emparejar_concierto.sql` crea `emparejar_concierto(p_id, p_concierto, p_canciones)`, que empareja con setlist.fm un concierto en `revisar` (security invoker, solo toca los de quien llama). No hay Edge Function nueva: la app usa `setlistfm-proxy` y esta función SQL.
+
+**Ensayo con ROLLBACK (con el OK de Ale):** en el SQL Editor se pega **TODO** el contenido de la migración entre `begin;` y `rollback;` **en una sola ejecución** (un único *Run*, con las tres partes juntas). En el ensayo anterior la migración se quedó aplicada porque se ejecutó por partes. Después, `supabase/tests/rls.sql` debe terminar en «RLS OK» (121 pasos). Para aplicarla de verdad se pega sin `begin;` ni `rollback;`.
 
 ## Límites por uso
 

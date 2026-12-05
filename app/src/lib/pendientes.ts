@@ -1,4 +1,6 @@
 import type { Fecha, PrecisionFecha } from '../datos/tipos.ts';
+import type { SetlistEncontrado } from './conciertos.ts';
+import { elegirSetlist } from './importacion.ts';
 import type { MotivoPendiente } from './nota.ts';
 
 /** Motivo de una línea pendiente, en claro. */
@@ -13,6 +15,17 @@ export function textoMotivo(m: MotivoPendiente): string {
     default:
       return 'Dudosa';
   }
+}
+
+/** Mensajes de «Buscar otra vez» en Por revisar. */
+export const TEXTO_EMPAREJADO = 'Emparejado con setlist.fm.';
+export const TEXTO_SIN_SETLIST = 'setlist.fm no tiene este concierto.';
+export const TEXTO_SIN_RESPUESTA = 'setlist.fm no responde. Inténtalo en un rato.';
+
+/** Resultado de buscar otra vez: el setlist elegido (uno solo del mismo artista) o el aviso de que no hay. */
+export function resolverBusqueda(artista: string, setlists: SetlistEncontrado[]): { setlist: SetlistEncontrado } | { aviso: string } {
+  const setlist = elegirSetlist(artista, setlists);
+  return setlist ? { setlist } : { aviso: TEXTO_SIN_SETLIST };
 }
 
 /** Datos con los que se abre «Añadir» desde una línea pendiente. Todo opcional: lo inválido se ignora. */
