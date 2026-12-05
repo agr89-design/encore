@@ -52,14 +52,30 @@ export default function FichaConcierto() {
     setErrorBorrar(null);
     try {
       await borrarConcierto(idConcierto);
-      await recargar();
-      router.replace('/');
     } catch (e) {
       setErrorBorrar(e instanceof Error ? e.message : 'No se ha podido borrar. Inténtalo otra vez.');
-    } finally {
       borrandoRef.current = false;
       setBorrando(false);
+      return;
     }
+    // Ya está borrado: `borrando` y la guardia se quedan activos hasta que la navegación desmonte la ficha.
+    try {
+      await recargar();
+    } catch {
+      // Si falla la recarga, Inicio la reintentará; el concierto ya no existe.
+    }
+    router.replace('/');
+  }
+
+  if (borrando && !concierto) {
+    return (
+      <Pantalla>
+        <Cabecera />
+        <View style={{ marginTop: 24 }} accessibilityLiveRegion="polite">
+          <Texto variante="secundario">Borrando…</Texto>
+        </View>
+      </Pantalla>
+    );
   }
 
   if (!concierto) {
