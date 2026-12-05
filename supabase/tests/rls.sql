@@ -185,9 +185,56 @@ begin
   end;
 end $$;
 
--- Tope: A llega a 3000 conciertos (ya tiene 3) y el siguiente se rechaza
+-- Fecha aproximada: solo mes o año. Las aproximadas no chocan entre sí en la única de artista y día
+do $$
+begin
+  -- Se aceptan (y se quedan): dos del mismo artista en 2019 sin saber el día, y uno con el día exacto del 1 de enero
+  begin
+    insert into public.conciertos (artista, fecha, fecha_precision) values ('Aproximado', '2019-01-01', 'anio');
+    insert into resultado values ('A apunta un concierto solo con el año', 1);
+  exception when check_violation or unique_violation then
+    insert into resultado values ('A apunta un concierto solo con el año', 0);
+  end;
+  begin
+    insert into public.conciertos (artista, fecha, fecha_precision) values (' APROXIMADO ', '2019-01-01', 'anio');
+    insert into resultado values ('A apunta otro del mismo artista solo con el año', 1);
+  exception when check_violation or unique_violation then
+    insert into resultado values ('A apunta otro del mismo artista solo con el año', 0);
+  end;
+  begin
+    insert into public.conciertos (artista, fecha) values ('Aproximado', '2019-01-01');
+    insert into resultado values ('A apunta el mismo artista con el día exacto', 1);
+  exception when check_violation or unique_violation then
+    insert into resultado values ('A apunta el mismo artista con el día exacto', 0);
+  end;
+  begin
+    insert into public.conciertos (artista, fecha, fecha_precision) values ('Aproximado', '2019-03-15', 'mes');
+    insert into resultado values ('A apunta un mes con día distinto de 1', 1);
+  exception when check_violation then
+    insert into resultado values ('A apunta un mes con día distinto de 1', 0);
+  end;
+  begin
+    insert into public.conciertos (artista, fecha, fecha_precision) values ('Aproximado', '2019-01-01', 'semana');
+    insert into resultado values ('A apunta una precisión desconocida', 1);
+  exception when check_violation then
+    insert into resultado values ('A apunta una precisión desconocida', 0);
+  end;
+  -- Una fecha aproximada futura la rechaza crear_concierto (22023)
+  begin
+    perform public.crear_concierto('{"artista": "Futuro", "fecha": "2100-01-01", "fecha_precision": "anio"}'::jsonb, null, null);
+    insert into resultado values ('A apunta un año futuro con crear_concierto', 1);
+  exception when invalid_parameter_value then
+    insert into resultado values ('A apunta un año futuro con crear_concierto', 0);
+  end;
+  -- Y la precisión llega a la tabla (este también se queda)
+  perform public.crear_concierto('{"artista": "Aproximado mensual", "fecha": "2019-03-01", "fecha_precision": "mes"}'::jsonb, null, null);
+  insert into resultado select 'crear_concierto guarda la fecha aproximada', count(*) from public.conciertos
+    where artista = 'Aproximado mensual' and fecha = '2019-03-01' and fecha_precision = 'mes';
+end $$;
+
+-- Tope: A llega a 3000 conciertos (ya tiene 7) y el siguiente se rechaza
 insert into public.conciertos (artista, fecha)
-  select 'Relleno ' || g, date '2000-01-01' + g from generate_series(1, 2997) as g;
+  select 'Relleno ' || g, date '2000-01-01' + g from generate_series(1, 2993) as g;
 insert into resultado select 'A llega al tope de conciertos', count(*) from public.conciertos;
 do $$
 begin
@@ -511,6 +558,15 @@ begin
   if (select valor from resultado where paso = 'A pasa 31 acompañantes a crear_concierto') is distinct from 0 then raise exception 'FALLO: crear_concierto acepta más de 30 acompañantes'; end if;
   if (select valor from resultado where paso = 'A pasa 151 canciones a crear_concierto') is distinct from 0 then raise exception 'FALLO: crear_concierto acepta más de 150 canciones'; end if;
 
+  -- Fecha aproximada
+  if (select valor from resultado where paso = 'A apunta un concierto solo con el año') is distinct from 1 then raise exception 'FALLO: no se acepta un concierto solo con el año'; end if;
+  if (select valor from resultado where paso = 'A apunta otro del mismo artista solo con el año') is distinct from 1 then raise exception 'FALLO: no se aceptan dos conciertos del mismo artista solo con el año'; end if;
+  if (select valor from resultado where paso = 'A apunta el mismo artista con el día exacto') is distinct from 1 then raise exception 'FALLO: la única de artista y día se aplica a las fechas aproximadas'; end if;
+  if (select valor from resultado where paso = 'A apunta un mes con día distinto de 1') is distinct from 0 then raise exception 'FALLO: se acepta un mes con día distinto de 1'; end if;
+  if (select valor from resultado where paso = 'A apunta una precisión desconocida') is distinct from 0 then raise exception 'FALLO: se acepta una precisión de fecha desconocida'; end if;
+  if (select valor from resultado where paso = 'A apunta un año futuro con crear_concierto') is distinct from 0 then raise exception 'FALLO: crear_concierto acepta una fecha aproximada futura'; end if;
+  if (select valor from resultado where paso = 'crear_concierto guarda la fecha aproximada') is distinct from 1 then raise exception 'FALLO: crear_concierto no guarda la precisión de la fecha'; end if;
+
   -- Tope
   if (select valor from resultado where paso = 'A llega al tope de conciertos') is distinct from 3000 then raise exception 'FALLO: A no llega a 3000 conciertos'; end if;
   if (select valor from resultado where paso = 'A pasa del tope de conciertos') is distinct from 0 then raise exception 'FALLO: se aceptan más de 3000 conciertos'; end if;
@@ -581,7 +637,7 @@ begin
   if (select valor from resultado where paso = 'Acompañantes tras borrar un concierto') is distinct from 2 then raise exception 'FALLO: borrar el concierto se lleva a las personas'; end if;
 
   -- Cada paso se ha apuntado una sola vez (ninguno se ha saltado)
-  if (select count(*) from resultado) is distinct from 76 or (select count(distinct paso) from resultado) is distinct from 76 then
+  if (select count(*) from resultado) is distinct from 83 or (select count(distinct paso) from resultado) is distinct from 83 then
     raise exception 'FALLO: faltan o sobran pasos en la prueba (% apuntados)', (select count(*) from resultado);
   end if;
 
