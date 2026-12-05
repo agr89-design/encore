@@ -433,3 +433,7 @@ verify_jwt = false
 # Fotos de artistas (Wikidata y Commons): misma comprobación de sesión dentro de la función.
 [functions.fotos-artistas]
 verify_jwt = false
+
+# IA para interpretar la nota (Claude Haiku): misma comprobación de sesión dentro de la función.
+[functions.ai]
+verify_jwt = false
