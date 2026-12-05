@@ -7,7 +7,7 @@ export function Atribucion({ url }: { url: string | null }) {
   return (
     <Pressable
       accessibilityRole="link"
-      onPress={() => void Linking.openURL(url ?? 'https://www.setlist.fm')}
+      onPress={() => Linking.openURL(url ?? 'https://www.setlist.fm').catch(() => {})}
       style={{ minHeight: MEDIDAS.tactil, justifyContent: 'center' }}
     >
       <Text style={{ fontFamily: FUENTES.texto, fontSize: 12, color: COLORES.muted, textDecorationLine: 'underline' }}>Setlists de setlist.fm</Text>

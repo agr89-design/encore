@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from 'react-native';
 import { Atribucion } from '../components/Atribucion.tsx';
 import { Seccion } from '../components/bloques.tsx';
@@ -31,7 +31,7 @@ type Vista =
   | { tipo: 'elegido'; setlist: SetlistEncontrado; lista: SetlistEncontrado[] }
   | { tipo: 'a_mano' };
 
-const textoEtiqueta = { fontFamily: FUENTES.textoMedio, fontSize: 13, color: COLORES.muted } as const;
+const textoEtiqueta = { fontFamily: FUENTES.textoMedio, fontSize: 12, letterSpacing: 2, textTransform: 'uppercase', color: COLORES.muted } as const;
 
 function Campo({ id, etiqueta, ...props }: { id: string; etiqueta: string } & React.ComponentProps<typeof TextInput>) {
   return (
@@ -73,7 +73,7 @@ function FilaResultado({ s, onElegir }: { s: SetlistEncontrado; onElegir: () => 
         <Pressable
           accessibilityRole="link"
           accessibilityLabel={`Ver ${s.artista.nombre} en setlist.fm`}
-          onPress={() => void Linking.openURL(s.url ?? 'https://www.setlist.fm')}
+          onPress={() => Linking.openURL(s.url ?? 'https://www.setlist.fm').catch(() => {})}
           style={{ minHeight: MEDIDAS.tactil, justifyContent: 'center' }}
         >
           <Text style={{ fontFamily: FUENTES.texto, fontSize: 12, color: COLORES.muted, textDecorationLine: 'underline' }}>Ver en setlist.fm</Text>
@@ -126,6 +126,7 @@ export default function Anadir() {
   const [pais, setPais] = useState('');
   const [conQuien, setConQuien] = useState('');
   const [guardando, setGuardando] = useState(false);
+  const guardandoRef = useRef(false);
   const [errorGuardar, setErrorGuardar] = useState<string | null>(null);
 
   const fecha = leerFecha(fechaTexto);
@@ -144,7 +145,8 @@ export default function Anadir() {
   }
 
   async function guardar(nuevo: NuevoConcierto) {
-    if (guardando) return;
+    if (guardandoRef.current) return;
+    guardandoRef.current = true;
     setGuardando(true);
     setErrorGuardar(null);
     try {
@@ -154,6 +156,7 @@ export default function Anadir() {
     } catch (e) {
       setErrorGuardar(e instanceof Error ? e.message : 'No se ha podido guardar. Inténtalo otra vez.');
     } finally {
+      guardandoRef.current = false;
       setGuardando(false);
     }
   }
