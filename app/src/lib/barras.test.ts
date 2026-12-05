@@ -23,3 +23,7 @@ test('textoBarras: singular y plural', () => {
   assert.equal(textoBarras(datos), '2019: 2 conciertos, 2020: 0 conciertos, 2021: 4 conciertos, 2022: 1 concierto');
   assert.equal(textoBarras([{ etiqueta: 'Madrid', total: 1 }], ['vez', 'veces']), 'Madrid: 1 vez');
 });
+
+test('textoBarras: usa la lectura completa si existe', () => {
+  assert.equal(textoBarras([{ etiqueta: 'E', lectura: 'Enero', total: 2 }]), 'Enero: 2 conciertos');
+});

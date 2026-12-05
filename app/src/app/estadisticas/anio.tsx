@@ -11,7 +11,7 @@ import { resumenAnio } from '../../lib/estadisticas.ts';
 import { anioDe, fechaCorta, textoValoracion } from '../../lib/fechas.ts';
 import { COLORES, FUENTES } from '../../theme/tokens.ts';
 
-const MESES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+const INICIALES = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 const MESES_LARGOS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
 const ANIOS = [...new Set(CONCIERTOS.map((c) => anioDe(c.fecha)).filter((a) => a <= anioDe(HOY)))].sort((a, b) => b - a);
@@ -34,16 +34,17 @@ function TarjetaConcierto({ etiqueta, concierto }: { etiqueta: string; concierto
 
 export default function EstadisticasAnio() {
   const router = useRouter();
-  const [anio, setAnio] = useState<number>(ANIOS[0]);
+  const [anio, setAnio] = useState<number>(ANIOS[0] ?? anioDe(HOY));
   const r = resumenAnio(CONCIERTOS, FESTIVALES, anio);
   const maximo = Math.max(...r.porMes);
   const mesTop = maximo > 0 ? r.porMes.lastIndexOf(maximo) : -1;
-  const datosMes = r.porMes.map((total, i) => ({ etiqueta: MESES[i], total, destacado: i === mesTop }));
+  const datosMes = r.porMes.map((total, i) => ({ etiqueta: INICIALES[i], lectura: MESES_LARGOS[i], total, destacado: i === mesTop }));
 
   return (
     <Pantalla barra="estadisticas">
       <PestanasEstadisticas actual="anio" />
 
+      {ANIOS.length > 0 ? (
       <View accessibilityRole="tablist" style={{ marginHorizontal: -24 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 24, gap: 8 }}>
           {ANIOS.map((a) => (
@@ -51,6 +52,7 @@ export default function EstadisticasAnio() {
           ))}
         </ScrollView>
       </View>
+      ) : null}
 
       <View style={{ marginTop: 20 }}>
         <Texto variante="etiqueta">TU AÑO EN DIRECTO</Texto>
@@ -109,8 +111,8 @@ export default function EstadisticasAnio() {
         <SeccionEstadisticas titulo="Primeras veces" aparte={String(r.primerasVeces.length)}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {r.primerasVeces.map((a) => (
-              <View key={a} style={{ minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderWidth: 1, borderColor: COLORES.line2 }}>
-                <Text style={{ fontFamily: FUENTES.textoMedio, fontSize: 14, color: COLORES.text }}>{a}</Text>
+              <View key={a} style={{ maxWidth: '100%', minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderWidth: 1, borderColor: COLORES.line2 }}>
+                <Text style={{ flexShrink: 1, fontFamily: FUENTES.textoMedio, fontSize: 14, color: COLORES.text }}>{a}</Text>
               </View>
             ))}
           </View>

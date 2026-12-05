@@ -29,13 +29,13 @@ export function SeccionEstadisticas({ titulo, aparte, children }: { titulo: stri
 
 export type CifraDato = { valor: number; etiqueta: string; descripcion: string };
 
-export function FilaCifras({ cifras }: { cifras: CifraDato[] }) {
+export function FilaCifras({ cifras, columnas = 3 }: { cifras: CifraDato[]; columnas?: 2 | 3 }) {
   return (
-    <View style={{ flexDirection: 'row', gap: 8 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {cifras.map((c) => (
-        <View key={c.etiqueta} accessible accessibilityLabel={c.descripcion} style={{ flex: 1, minWidth: 0, borderWidth: 1, borderColor: COLORES.line2, paddingVertical: 10, paddingHorizontal: 8 }}>
+        <View key={c.etiqueta} accessible accessibilityLabel={c.descripcion} style={{ flexGrow: 1, flexShrink: 0, flexBasis: columnas === 2 ? '45%' : '28%', minWidth: 0, borderWidth: 1, borderColor: COLORES.line2, paddingVertical: 10, paddingHorizontal: 8 }}>
           <Text style={{ fontFamily: FUENTES.titulo, fontSize: 40, lineHeight: 42, color: COLORES.text }}>{String(c.valor)}</Text>
-          <Texto variante="etiqueta" tamano={10}>{c.etiqueta}</Texto>
+          <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 10, lineHeight: 14, letterSpacing: columnas === 2 ? 2 : 1, color: COLORES.muted, textTransform: 'uppercase' }}>{c.etiqueta}</Text>
         </View>
       ))}
     </View>

@@ -10,11 +10,11 @@ import { COLORES, FUENTES } from '../../theme/tokens.ts';
 
 export default function Estadisticas() {
   const anios = CONCIERTOS.map((c) => anioDe(c.fecha));
-  const desde = Math.min(...anios);
+  const desde = anios.length > 0 ? Math.min(...anios) : anioDe(HOY);
   const hasta = anioDe(HOY);
   const porAnio = conciertosPorAnio(CONCIERTOS, desde, hasta);
-  const maximo = Math.max(...porAnio.map((a) => a.total));
-  const datos = porAnio.map((a) => ({ etiqueta: String(a.anio), total: a.total, destacado: a.total === maximo }));
+  const maximo = Math.max(0, ...porAnio.map((a) => a.total));
+  const datos = porAnio.map((a) => ({ etiqueta: String(a.anio), total: a.total, destacado: maximo > 0 && a.total === maximo }));
 
   const artistas = new Set(CONCIERTOS.map((c) => c.artista)).size;
   const ciudades = new Set(CONCIERTOS.map((c) => c.ciudad).filter((c) => c !== '')).size;
@@ -30,6 +30,7 @@ export default function Estadisticas() {
       <Titular>Estadísticas</Titular>
       <PestanasEstadisticas actual="todo" />
       <FilaCifras
+        columnas={2}
         cifras={[
           { valor: CONCIERTOS.length, etiqueta: 'CONCIERTOS', descripcion: `${CONCIERTOS.length} conciertos` },
           { valor: FESTIVALES.length, etiqueta: 'FESTIVALES', descripcion: `${FESTIVALES.length} festivales` },
