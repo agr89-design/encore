@@ -1,8 +1,8 @@
 -- Fase 3.5 · Fotos de artistas: caché por cuenta de la foto de cada artista.
 --
 -- - fotos_artistas: una fila por usuario y artista (id de MusicBrainz) con la foto, su autor, su licencia
---   y los enlaces de atribución. La rellena la app con lo que devuelve la Edge Function de fotos
---   (Wikipedia/Wikimedia Commons); aquí solo se guarda y se valida.
+--   y los enlaces de atribución. La escribe la Edge Function `fotos-artistas` con el JWT de la
+--   usuaria (así rige la RLS) a partir de Wikidata/Wikimedia Commons; aquí solo se guarda y se valida.
 -- - Una fila «sin foto» (el artista no tiene) lleva url, autor, licencia, licencia_url y pagina_url a nulo.
 --   Así no se vuelve a preguntar por él a cada visita; consultada_en dice cuándo se miró.
 -- - Los checks limitan la URL de la imagen a los servidores de Wikimedia y la página de atribución a Commons:

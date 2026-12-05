@@ -100,8 +100,10 @@ export function textoPlano(html: string, max: number): string | null {
     },
   );
   // Una entidad descodificada no puede reintroducir etiquetas: se descartan los < y > sueltos.
-  const limpio = descodificado.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max).trim();
-  return limpio === '' ? null : limpio;
+  const limpio = descodificado.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
+  // Se recorta por puntos de código para no partir un par subrogado.
+  const recortado = Array.from(limpio).slice(0, max).join('').trim();
+  return recortado === '' ? null : recortado;
 }
 
 export function licenciaAceptada(codigo: string): 'libre' | 'atribucion' | null {
@@ -117,7 +119,7 @@ export function limpiarUrlFoto(u: string): string | null {
   } catch {
     return null;
   }
-  if (url.protocol !== 'https:') return null;
+  if (url.protocol !== 'https:' || url.port) return null;
   if (url.hostname !== 'thumb.wikimedia.org' && url.hostname !== 'upload.wikimedia.org') {
     return null;
   }

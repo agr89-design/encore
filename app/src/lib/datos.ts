@@ -1,6 +1,6 @@
 import type { Concierto, Festival } from '../datos/tipos.ts';
 import { aConcierto, mensajeAlGuardar, type FilaConciertoBD, type NuevoConcierto } from './conciertos.ts';
-import { aFotoDeFila, aFotosDeFuncion, type EntradaFoto, type FotoLimpia } from './fotos.ts';
+import { aFotoDeFila, aFotosDeFuncion, esIncompleto, type EntradaFoto, type FotoLimpia } from './fotos.ts';
 import { supabase } from './supabase.ts';
 
 type FilaFestivalBD = {
@@ -84,8 +84,10 @@ export async function leerFotos(): Promise<Map<string, EntradaFoto>> {
 }
 
 /** Pide a la función `fotos-artistas` hasta 10 mbids. `null` si falla o hay límite (429): no tiene sentido seguir. */
-export async function pedirFotos(mbids: string[]): Promise<{ mbid: string; foto: FotoLimpia | null }[] | null> {
+export async function pedirFotos(
+  mbids: string[],
+): Promise<{ fotos: { mbid: string; foto: FotoLimpia | null }[]; incompleto: boolean } | null> {
   const { data, error } = await supabase.functions.invoke<unknown>('fotos-artistas', { body: { mbids } });
   if (error) return null;
-  return aFotosDeFuncion(data);
+  return { fotos: aFotosDeFuncion(data), incompleto: esIncompleto(data) };
 }

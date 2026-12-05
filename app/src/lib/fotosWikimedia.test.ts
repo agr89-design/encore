@@ -104,6 +104,11 @@ describe('leerSparql', () => {
     assert.equal(r.size, 0);
   });
 
+  it('ignora un FilePath con % mal formado sin lanzar', () => {
+    const r = leerSparql(sparql([binding(MBID_A, '%E0%A4%A.jpg')]));
+    assert.equal(r.size, 0);
+  });
+
   it('con algo que no es un objeto o sin results: Map vacío', () => {
     assert.equal(leerSparql('hola').size, 0);
     assert.equal(leerSparql(null).size, 0);
@@ -189,6 +194,13 @@ describe('leerImageinfo', () => {
     assert.ok(r.get('File:Metallica March 2024.jpg'));
   });
 
+  it('sin thumburl usa url', () => {
+    const j = imageinfo(META_CC0) as any;
+    delete j.query.pages[0].imageinfo[0].thumburl;
+    const f = leerImageinfo(j).get('File:Metallica March 2024.jpg');
+    assert.equal(f?.url, 'https://upload.wikimedia.org/wikipedia/commons/8/81/Metallica_March_2024.jpg');
+  });
+
   it('entrada inválida: Map vacío', () => {
     assert.equal(leerImageinfo(42).size, 0);
     assert.equal(leerImageinfo({}).size, 0);
@@ -210,6 +222,13 @@ describe('textoPlano', () => {
     assert.equal(textoPlano('x'.repeat(5000), 120)?.length, 120);
     assert.equal(textoPlano('<b> </b>', 120), null);
   });
+
+  it('recorta por puntos de código sin partir un par subrogado', () => {
+    const t = textoPlano('a'.repeat(119) + '😀' + 'b', 120) as string;
+    assert.ok(t.endsWith('😀'));
+    assert.equal(Array.from(t).length, 120);
+    assert.ok(!/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(t));
+  });
 });
 
 describe('licenciaAceptada', () => {
@@ -229,6 +248,7 @@ describe('limpiarUrlFoto', () => {
     assert.equal(limpiarUrlFoto('https://example.com/a.jpg'), null);
     assert.equal(limpiarUrlFoto('http://upload.wikimedia.org/a.jpg'), null);
     assert.equal(limpiarUrlFoto('no es url'), null);
+    assert.equal(limpiarUrlFoto('https://upload.wikimedia.org:8443/a.jpg'), null);
     assert.equal(
       limpiarUrlFoto('https://upload.wikimedia.org/a.jpg?x=1'),
       'https://upload.wikimedia.org/a.jpg',

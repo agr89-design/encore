@@ -97,7 +97,8 @@ function estaPendiente(fila: FilaCache | undefined, ahora: number): boolean {
 /** GET en serie a Wikimedia. Lanza `Error('<origen> <estado>')` si no da 200; en el log solo va el estado. */
 async function pedirJson(url: string, accept: string, origen: string): Promise<unknown> {
   const res = await fetch(url, {
-    headers: { 'User-Agent': USER_AGENT, Accept: accept, 'Accept-Encoding': 'gzip' },
+    // Deno ya pide gzip/br en fetch por defecto y descomprime solo (etiqueta de Wikimedia).
+    headers: { 'User-Agent': USER_AGENT, Accept: accept },
     signal: AbortSignal.timeout(ESPERA_MAXIMA),
   });
   if (!debeGuardar(res.status)) {

@@ -36,8 +36,10 @@ async function cargarFotos(conciertos: Concierto[], vigente: () => boolean, pone
       const nuevas = await pedirFotos(lote);
       if (nuevas === null || !vigente()) return;
       const ahora = new Date().toISOString();
-      for (const n of nuevas) cache.set(n.mbid, { foto: n.foto, consultadaEn: ahora });
+      for (const n of nuevas.fotos) cache.set(n.mbid, { foto: n.foto, consultadaEn: ahora });
       poner(new Map(cache));
+      // Wikimedia caída: sin entradas e incompleto, no se siguen lanzando lotes.
+      if (nuevas.incompleto && nuevas.fotos.length === 0) return;
     }
   } catch {
     // Las fotos son un extra: un fallo no toca `error`.

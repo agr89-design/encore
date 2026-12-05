@@ -18,7 +18,7 @@ const VIDA_SIN_FOTO = 30 * DIA;
 
 // Mismas reglas que el check de la tabla.
 const URL_FOTO = /^https:\/\/(thumb|upload)\.wikimedia\.org\/[^?#\s]+$/;
-const URL_PAGINA = /^https:\/\/commons\.wikimedia\.org\/[^\s]+$/;
+const URL_PAGINA = /^https:\/\/commons\.wikimedia\.org\/wiki\/File:[^\s]+$/;
 const URL_LICENCIA = /^https?:\/\/[^\s]+$/;
 const MBID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -79,10 +79,16 @@ export function aFotosDeFuncion(v: unknown): { mbid: string; foto: FotoLimpia | 
   return salida;
 }
 
+/** `true` si la función avisa de que no pudo consultar Wikimedia del todo. */
+export function esIncompleto(v: unknown): boolean {
+  return typeof v === 'object' && v !== null && (v as { incompleto?: unknown }).incompleto === true;
+}
+
 /** Únicos y sin fila vigente: 90 días con foto, 30 sin ella (como la función). */
 export function mbidsPendientes(mbids: string[], cache: Map<string, EntradaFoto>, ahora: Date): string[] {
   const salida: string[] = [];
   for (const m of new Set(mbids)) {
+    if (!MBID.test(m)) continue;
     const e = cache.get(m);
     const t = e ? Date.parse(e.consultadaEn) : NaN;
     const vida = e?.foto ? VIDA_CON_FOTO : VIDA_SIN_FOTO;

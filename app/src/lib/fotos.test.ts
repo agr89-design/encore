@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aFotoDeFila, aFotosDeFuncion, mbidsPendientes, trozos, type FotoLimpia } from './fotos.ts';
+import { aFotoDeFila, aFotosDeFuncion, esIncompleto, mbidsPendientes, trozos, type FotoLimpia } from './fotos.ts';
 
 const A = '9c9f1380-2516-4fc9-a3e6-f9f61941d090';
 const B = '5b11f4ce-a62d-471e-81fc-a69a8278c7da';
@@ -33,6 +33,24 @@ test('mbidsPendientes: un «sin foto» caduca a los 30 días', () => {
 
 test('mbidsPendientes: los repetidos salen una vez', () => {
   assert.deepEqual(mbidsPendientes([A, B, A], new Map(), AHORA), [A, B]);
+});
+
+test('mbidsPendientes ignora lo que no es un mbid', () => {
+  assert.deepEqual(mbidsPendientes(['nada', A.toUpperCase(), A], new Map(), AHORA), [A]);
+});
+
+test('esIncompleto solo con incompleto: true', () => {
+  assert.equal(esIncompleto({ fotos: [], incompleto: true }), true);
+  assert.equal(esIncompleto({ fotos: [], incompleto: false }), false);
+  assert.equal(esIncompleto(null), false);
+  assert.equal(esIncompleto({ incompleto: 'true' }), false);
+});
+
+test('aFotoDeFila exige que la página sea un File: de Commons', () => {
+  const fila = (pagina: string) => ({ artista_mbid: A, url: FOTO.url, autor: 'x', licencia: 'CC0', licencia_url: null, pagina_url: pagina, consultada_en: haceDias(1) });
+  assert.ok(aFotoDeFila(fila('https://commons.wikimedia.org/wiki/File:X.jpg')));
+  assert.equal(aFotoDeFila(fila('https://commons.wikimedia.org/wiki/Category:X')), null);
+  assert.equal(aFotoDeFila(fila('https://commons.wikimedia.org/w/index.php?title=X')), null);
 });
 
 test('aFotoDeFila descarta una URL que no es de Wikimedia', () => {
