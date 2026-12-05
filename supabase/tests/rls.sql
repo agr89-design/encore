@@ -162,6 +162,27 @@ begin
   exception when unique_violation then
     insert into resultado values ('A repite artista y fecha', 0);
   end;
+  begin
+    insert into public.conciertos (artista, fecha) values (' RIGOBERTA bandini  ', '2025-07-20');
+    insert into resultado values ('A repite artista y fecha con un insert', 1);
+  exception when unique_violation then
+    insert into resultado values ('A repite artista y fecha con un insert', 0);
+  end;
+  -- Topes de crear_concierto
+  begin
+    perform public.crear_concierto('{"artista": "Muchos amigos", "fecha": "2025-09-01"}'::jsonb,
+      array(select 'Persona ' || g from generate_series(1, 31) as g), null);
+    insert into resultado values ('A pasa 31 acompañantes a crear_concierto', 1);
+  exception when invalid_parameter_value then
+    insert into resultado values ('A pasa 31 acompañantes a crear_concierto', 0);
+  end;
+  begin
+    perform public.crear_concierto('{"artista": "Setlist eterno", "fecha": "2025-09-02"}'::jsonb, null,
+      (select jsonb_agg(jsonb_build_object('titulo', 'Canción ' || g)) from generate_series(1, 151) as g));
+    insert into resultado values ('A pasa 151 canciones a crear_concierto', 1);
+  exception when invalid_parameter_value then
+    insert into resultado values ('A pasa 151 canciones a crear_concierto', 0);
+  end;
 end $$;
 
 -- Tope: A llega a 3000 conciertos (ya tiene 3) y el siguiente se rechaza
@@ -353,8 +374,31 @@ begin
     insert into resultado values ('authenticated lee limite_peticiones', 0);
   end;
 end $$;
-insert into resultado select 'Primera llamada a consumir_limite', public.consumir_limite(1, 60)::integer;
-insert into resultado select 'Segunda llamada a consumir_limite', public.consumir_limite(1, 60)::integer;
+-- 30 peticiones por minuto: dentro de la misma transacción now() no avanza, así que la 31.ª se rechaza
+do $$
+declare
+  dentro integer := 0;
+begin
+  for i in 1..30 loop
+    if public.consumir_limite() then
+      dentro := dentro + 1;
+    end if;
+  end loop;
+  insert into resultado values ('Llamadas a consumir_limite dentro del límite', dentro);
+  insert into resultado values ('Llamada 31 a consumir_limite', public.consumir_limite()::integer);
+end $$;
+
+-- Con rol authenticated pero sin usuario en los claims, crear_concierto no hace nada
+select set_config('request.jwt.claims', '{"role":"authenticated"}', true);
+do $$
+begin
+  begin
+    perform public.crear_concierto('{"artista": "Sin sesión", "fecha": "2025-01-01"}'::jsonb, null, null);
+    insert into resultado values ('crear_concierto sin sesión', 1);
+  exception when invalid_authorization_specification then
+    insert into resultado values ('crear_concierto sin sesión', 0);
+  end;
+end $$;
 
 -- ── Sin sesión (anon): no ve nada ──
 reset role;
@@ -463,6 +507,9 @@ begin
   if (select valor from resultado where paso = 'Enlaces de crear_concierto') is distinct from 2 then raise exception 'FALLO: crear_concierto no enlaza a los acompañantes'; end if;
   if (select valor from resultado where paso = 'A repite el setlistfm_id') is distinct from 0 then raise exception 'FALLO: se acepta un setlistfm_id repetido'; end if;
   if (select valor from resultado where paso = 'A repite artista y fecha') is distinct from 0 then raise exception 'FALLO: se acepta el mismo artista el mismo día'; end if;
+  if (select valor from resultado where paso = 'A repite artista y fecha con un insert') is distinct from 0 then raise exception 'FALLO: un insert directo acepta el mismo artista el mismo día'; end if;
+  if (select valor from resultado where paso = 'A pasa 31 acompañantes a crear_concierto') is distinct from 0 then raise exception 'FALLO: crear_concierto acepta más de 30 acompañantes'; end if;
+  if (select valor from resultado where paso = 'A pasa 151 canciones a crear_concierto') is distinct from 0 then raise exception 'FALLO: crear_concierto acepta más de 150 canciones'; end if;
 
   -- Tope
   if (select valor from resultado where paso = 'A llega al tope de conciertos') is distinct from 3000 then raise exception 'FALLO: A no llega a 3000 conciertos'; end if;
@@ -513,8 +560,9 @@ begin
 
   -- Límite de peticiones
   if (select valor from resultado where paso = 'authenticated lee limite_peticiones') is distinct from 0 then raise exception 'FALLO: authenticated puede leer limite_peticiones'; end if;
-  if (select valor from resultado where paso = 'Primera llamada a consumir_limite') is distinct from 1 then raise exception 'FALLO: consumir_limite rechaza la primera petición'; end if;
-  if (select valor from resultado where paso = 'Segunda llamada a consumir_limite') is distinct from 0 then raise exception 'FALLO: consumir_limite deja pasar más del límite'; end if;
+  if (select valor from resultado where paso = 'Llamadas a consumir_limite dentro del límite') is distinct from 30 then raise exception 'FALLO: consumir_limite rechaza peticiones dentro del límite'; end if;
+  if (select valor from resultado where paso = 'Llamada 31 a consumir_limite') is distinct from 0 then raise exception 'FALLO: consumir_limite deja pasar más de 30 peticiones'; end if;
+  if (select valor from resultado where paso = 'crear_concierto sin sesión') is distinct from 0 then raise exception 'FALLO: crear_concierto funciona sin usuario en la sesión'; end if;
 
   -- anon no ve nada
   if (select valor from resultado where paso = 'anon lee festivales') is distinct from 0 then raise exception 'FALLO: anon puede leer festivales'; end if;
@@ -533,7 +581,7 @@ begin
   if (select valor from resultado where paso = 'Acompañantes tras borrar un concierto') is distinct from 2 then raise exception 'FALLO: borrar el concierto se lleva a las personas'; end if;
 
   -- Cada paso se ha apuntado una sola vez (ninguno se ha saltado)
-  if (select count(*) from resultado) is distinct from 72 or (select count(distinct paso) from resultado) is distinct from 72 then
+  if (select count(*) from resultado) is distinct from 76 or (select count(distinct paso) from resultado) is distinct from 76 then
     raise exception 'FALLO: faltan o sobran pasos en la prueba (% apuntados)', (select count(*) from resultado);
   end if;
 

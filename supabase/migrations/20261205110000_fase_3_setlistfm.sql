@@ -4,6 +4,7 @@
 --   políticas: el cliente no la lee ni la escribe; solo la toca consumir_limite (security definer).
 -- - conciertos.estado deja de guardar «proximo»: un concierto es próximo si su fecha es de hoy en adelante.
 -- - conciertos.setlistfm_url: enlace a la página del setlist (atribución a setlist.fm).
+-- - Índice único de artista y fecha por cuenta: el mismo concierto no se apunta dos veces.
 -- - festivales.anio: un festival puede apuntarse solo con el año, sin días de inicio y fin.
 -- - crear_concierto: crea en una sola transacción el concierto, sus acompañantes y su setlist.
 --   Es security invoker con search_path vacío: manda RLS y los checks de las tablas validan los datos.
@@ -22,13 +23,16 @@ alter table public.limite_peticiones enable row level security;
 revoke all on public.limite_peticiones from anon, authenticated;
 
 -- Suma una petición al usuario del JWT y devuelve si sigue dentro del límite (ventana fija).
-create or replace function public.consumir_limite(p_limite integer, p_ventana_segundos integer)
+-- Límite y ventana son constantes: si los eligiera quien llama, podría reiniciar su ventana y saltarse el límite.
+create or replace function public.consumir_limite()
 returns boolean
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
+  v_limite           constant integer := 30;
+  v_ventana_segundos constant integer := 60;
   v_uid    uuid := auth.uid();
   v_ahora  timestamptz := now();
   v_cuenta integer;
@@ -36,29 +40,26 @@ begin
   if v_uid is null then
     return false;
   end if;
-  if p_limite not between 1 and 1000 or p_ventana_segundos not between 1 and 3600 then
-    raise exception 'Parámetros de límite no válidos.';
-  end if;
 
   insert into public.limite_peticiones as l (user_id, ventana_inicio, cuenta)
   values (v_uid, v_ahora, 1)
   on conflict (user_id) do update
     set cuenta = case
-                   when l.ventana_inicio < v_ahora - make_interval(secs => p_ventana_segundos) then 1
+                   when l.ventana_inicio < v_ahora - make_interval(secs => v_ventana_segundos) then 1
                    else l.cuenta + 1
                  end,
         ventana_inicio = case
-                   when l.ventana_inicio < v_ahora - make_interval(secs => p_ventana_segundos) then v_ahora
+                   when l.ventana_inicio < v_ahora - make_interval(secs => v_ventana_segundos) then v_ahora
                    else l.ventana_inicio
                  end
   returning cuenta into v_cuenta;
 
-  return v_cuenta <= p_limite;
+  return v_cuenta <= v_limite;
 end;
 $$;
 
-revoke all on function public.consumir_limite(integer, integer) from public, anon, authenticated;
-grant execute on function public.consumir_limite(integer, integer) to authenticated;
+revoke all on function public.consumir_limite() from public, anon, authenticated;
+grant execute on function public.consumir_limite() to authenticated;
 
 -- ── Conciertos: próximo por fecha y enlace a setlist.fm ──
 
@@ -73,6 +74,12 @@ comment on column public.conciertos.estado is 'próximo se calcula: fecha >= hoy
 alter table public.conciertos
   add column setlistfm_url text
     check (char_length(setlistfm_url) <= 300 and setlistfm_url ~ '^https://www\.setlist\.fm/');
+
+-- Un concierto por artista y día en cada cuenta (sin mayúsculas ni espacios de los extremos).
+-- Índice único, no comprobación previa: vale para cualquier camino (crear_concierto, insert, update)
+-- y no deja colarse a dos peticiones simultáneas. El duplicado da 23505, como el de setlistfm_id.
+create unique index conciertos_user_fecha_artista_key
+  on public.conciertos (user_id, fecha, lower(btrim(artista)));
 
 -- ── Festivales: año obligatorio, días opcionales ──
 
@@ -132,17 +139,7 @@ begin
   v_fecha        := (p_concierto ->> 'fecha')::date;
   v_setlistfm_id := p_concierto ->> 'setlistfm_id';
 
-  -- Mismo artista el mismo día: duplicado, con el mismo código que el duplicado de setlistfm_id.
-  if exists (
-    select 1
-      from public.conciertos c
-     where c.user_id = v_uid
-       and c.fecha = v_fecha
-       and lower(btrim(c.artista)) = lower(btrim(v_artista))
-  ) then
-    raise exception 'Ya tienes un concierto de % ese día.', btrim(v_artista) using errcode = '23505';
-  end if;
-
+  -- Los duplicados (mismo setlistfm_id, o mismo artista el mismo día) los rechazan las únicas con 23505.
   insert into public.conciertos
     (artista, fecha, sala, ciudad, pais, setlistfm_id, setlistfm_url, artista_mbid, emparejado)
   values (
