@@ -1,13 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { ColumnaFecha } from '../components/bloques.tsx';
 import { BotonFlotante } from '../components/BotonFlotante.tsx';
 import { FilaConcierto } from '../components/FilaConcierto.tsx';
 import { FilaFestival } from '../components/FilaFestival.tsx';
 import { Icono } from '../components/Iconos.tsx';
 import { Chip, Pantalla, Texto } from '../components/ui.tsx';
 import { CONCIERTOS, FESTIVALES, LINEAS_SIN_EMPAREJAR, PROXIMOS } from '../datos/ejemplo.ts';
-import { fechaCorta, tamanoTitulo } from '../lib/fechas.ts';
+import { anioDe, fechaCorta, tamanoTitulo } from '../lib/fechas.ts';
 import { historiaPorAnio } from '../lib/historia.ts';
 import { COLORES, FUENTES, MEDIDAS } from '../theme/tokens.ts';
 
@@ -68,10 +69,10 @@ export default function Inicio() {
         {siguiente ? (
           <View
             accessible
-            accessibilityLabel={`Próximo concierto: ${siguiente.titulo}, ${fechaCorta(siguiente.fecha)} ${siguiente.fecha.slice(0, 4)}`}
+            accessibilityLabel={`Próximo concierto: ${siguiente.titulo}, ${fechaCorta(siguiente.fecha)} ${anioDe(siguiente.fecha)}`}
             style={{ marginTop: 16, padding: 16, backgroundColor: COLORES.accent, borderRadius: MEDIDAS.radio }}
           >
-            <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 11, letterSpacing: 2, color: COLORES.onAccent }}>{`PRÓXIMO · ${fechaCorta(siguiente.fecha)} ${siguiente.fecha.slice(0, 4)}`}</Text>
+            <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 11, letterSpacing: 2, color: COLORES.onAccent }}>{`PRÓXIMO · ${fechaCorta(siguiente.fecha)} ${anioDe(siguiente.fecha)}`}</Text>
             <Text style={{ fontFamily: FUENTES.titulo, fontSize: tamanoTitulo(siguiente.titulo, 40), lineHeight: Math.round(tamanoTitulo(siguiente.titulo, 40) * 1.05), color: COLORES.onAccent, textTransform: 'uppercase', marginTop: 4 }}>{siguiente.titulo}</Text>
             <Text style={{ fontFamily: FUENTES.textoMedio, fontSize: 14, lineHeight: 20, color: COLORES.onAccent, marginTop: 6 }}>
               {[siguiente.sala ? `${siguiente.sala}, ${siguiente.ciudad}` : siguiente.ciudad, siguiente.acompanantes.length ? `con ${siguiente.acompanantes.join(' y ')}` : '']
@@ -82,30 +83,30 @@ export default function Inicio() {
         ) : null}
 
         {vista === 'historia'
-          ? historia.map(({ anio, filas }) => (
-              <View key={anio}>
-                <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 26 }}>
-                  <Text accessibilityRole="header" style={{ fontFamily: FUENTES.tituloMedio, fontSize: 30, lineHeight: 32, color: COLORES.text }}>{anio}</Text>
-                  <Texto variante="etiqueta">{`${contarEnAnio(filas)} ${contarEnAnio(filas) === 1 ? 'concierto' : 'conciertos'}`}</Texto>
+          ? historia.map(({ anio, filas }) => {
+              const cuantos = contarEnAnio(filas);
+              return (
+                <View key={anio}>
+                  <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 26 }}>
+                    <Text accessibilityRole="header" style={{ fontFamily: FUENTES.tituloMedio, fontSize: 30, lineHeight: 32, color: COLORES.text }}>{anio}</Text>
+                    <Texto variante="etiqueta">{`${cuantos} ${cuantos === 1 ? 'concierto' : 'conciertos'}`}</Texto>
+                  </View>
+                  {filas.map((fila) =>
+                    fila.tipo === 'concierto' ? (
+                      <FilaConcierto key={fila.concierto.id} concierto={fila.concierto} onPress={() => router.push(`/concierto/${fila.concierto.id}`)} />
+                    ) : (
+                      <FilaFestival key={fila.festival.id} festival={fila.festival} vistos={fila.conciertos.length} onPress={() => router.push(`/festival/${fila.festival.id}`)} />
+                    ),
+                  )}
                 </View>
-                {filas.map((fila) =>
-                  fila.tipo === 'concierto' ? (
-                    <FilaConcierto key={fila.concierto.id} concierto={fila.concierto} onPress={() => router.push(`/concierto/${fila.concierto.id}`)} />
-                  ) : (
-                    <FilaFestival key={fila.festival.id} festival={fila.festival} vistos={fila.conciertos.length} onPress={() => router.push(`/festival/${fila.festival.id}`)} />
-                  ),
-                )}
-              </View>
-            ))
+              );
+            })
           : proximos.map((p) => (
               <View key={p.id} style={{ paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: COLORES.line, flexDirection: 'row', gap: 14 }}>
-                <View style={{ width: 54 }}>
-                  <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 13, lineHeight: 17, color: COLORES.accent }}>{fechaCorta(p.fecha).split(' ')[0]}</Text>
-                  <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 13, lineHeight: 17, color: COLORES.accent }}>{fechaCorta(p.fecha).split(' ')[1]}</Text>
-                </View>
+                <ColumnaFecha fecha={p.fecha} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={{ fontFamily: FUENTES.tituloMedio, fontSize: tamanoTitulo(p.titulo, 30), lineHeight: Math.round(tamanoTitulo(p.titulo, 30) * 1.05), color: COLORES.text, textTransform: 'uppercase' }}>{p.titulo}</Text>
-                  <Texto variante="secundario" tamano={13}>{`${p.sala ? `${p.sala}, ` : ''}${p.ciudad} · ${p.fecha.slice(0, 4)}`}</Texto>
+                  <Texto variante="secundario" tamano={13}>{`${p.sala ? `${p.sala}, ` : ''}${p.ciudad} · ${anioDe(p.fecha)}`}</Texto>
                 </View>
               </View>
             ))}

@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import React from 'react';
 import { Text, View } from 'react-native';
 import { COLORES, FUENTES } from '../theme/tokens.ts';
-import { Chip, Texto } from './ui.tsx';
+import { Chip } from './ui.tsx';
 
 /** Chips «Todo» · «Por año» (pestañas); la actual va activa. */
 export function PestanasEstadisticas({ actual }: { actual: 'todo' | 'anio' }) {
@@ -11,33 +11,6 @@ export function PestanasEstadisticas({ actual }: { actual: 'todo' | 'anio' }) {
     <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
       <Chip rol="tab" texto="Todo" activo={actual === 'todo'} onPress={() => actual !== 'todo' && router.replace('/estadisticas')} />
       <Chip rol="tab" texto="Por año" activo={actual === 'anio'} onPress={() => actual !== 'anio' && router.replace('/estadisticas/anio')} />
-    </View>
-  );
-}
-
-export function SeccionEstadisticas({ titulo, aparte, children }: { titulo: string; aparte?: string; children: React.ReactNode }) {
-  return (
-    <View style={{ marginTop: 26, paddingTop: 14, borderTopWidth: 2, borderTopColor: COLORES.text }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: FUENTES.tituloMedio, fontSize: 28, lineHeight: 30, color: COLORES.text, textTransform: 'uppercase' }}>{titulo}</Text>
-        {aparte ? <Texto variante="etiqueta">{aparte}</Texto> : null}
-      </View>
-      {children}
-    </View>
-  );
-}
-
-export type CifraDato = { valor: number; etiqueta: string; descripcion: string };
-
-export function FilaCifras({ cifras, columnas = 3 }: { cifras: CifraDato[]; columnas?: 2 | 3 }) {
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {cifras.map((c) => (
-        <View key={c.etiqueta} accessible accessibilityLabel={c.descripcion} style={{ flexGrow: 1, flexShrink: 0, flexBasis: columnas === 2 ? '45%' : '28%', minWidth: 0, borderWidth: 1, borderColor: COLORES.line2, paddingVertical: 10, paddingHorizontal: 8 }}>
-          <Text style={{ fontFamily: FUENTES.titulo, fontSize: 40, lineHeight: 42, color: COLORES.text }}>{String(c.valor)}</Text>
-          <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 10, lineHeight: 14, letterSpacing: columnas === 2 ? 2 : 1, color: COLORES.muted, textTransform: 'uppercase' }}>{c.etiqueta}</Text>
-        </View>
-      ))}
     </View>
   );
 }

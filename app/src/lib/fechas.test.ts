@@ -5,11 +5,17 @@ import {
   diasEntre,
   estrellas,
   fechaCorta,
+  partesFechaCorta,
   fechaLarga,
   mesDe,
   tamanoTitulo,
   textoValoracion,
 } from './fechas.ts';
+
+test('partesFechaCorta separa día y mes', () => {
+  assert.deepEqual(partesFechaCorta('2025-09-12'), { dia: '12', mes: 'SEP' });
+  assert.deepEqual(partesFechaCorta('2026-01-03'), { dia: '3', mes: 'ENE' });
+});
 
 test('fechaCorta', () => {
   assert.equal(fechaCorta('2025-09-12'), '12 SEP');

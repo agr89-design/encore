@@ -1,6 +1,6 @@
 import React from 'react';
 import { Text, View } from 'react-native';
-import { fechaCorta, tamanoTitulo } from '../lib/fechas.ts';
+import { anioDe, fechaCorta, partesFechaCorta, tamanoTitulo } from '../lib/fechas.ts';
 import { COLORES, FUENTES } from '../theme/tokens.ts';
 
 type Props = { artista: string; fecha: string; sala: string; ciudad: string; numero: number };
@@ -11,8 +11,8 @@ const dato = { fontFamily: FUENTES.textoFuerte, fontSize: 15, lineHeight: 20, co
 /** Entrada de papel: artista, fecha, sala y el número del concierto en tu historia. */
 export function Entrada({ artista, fecha, sala, ciudad, numero }: Props) {
   const tam = tamanoTitulo(artista, 56);
-  const [dia, mes] = fechaCorta(fecha).split(' ');
-  const anio = fecha.slice(0, 4);
+  const { dia, mes } = partesFechaCorta(fecha);
+  const anio = anioDe(fecha);
   return (
     <View
       accessible

@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { FilaCifras } from '../components/bloques.tsx';
 import { IconoApilado } from '../components/IconoApilado.tsx';
 import { Pantalla, Texto } from '../components/ui.tsx';
 import { CONCIERTOS, PROXIMOS, USUARIA } from '../datos/ejemplo.ts';
@@ -16,9 +17,9 @@ export default function Perfil() {
   const primerAnio = CONCIERTOS.length > 0 ? Math.min(...CONCIERTOS.map((c) => anioDe(c.fecha))) : undefined;
   const favoritos = CONCIERTOS.filter((c) => c.favorito).length;
   const cifras = [
-    { numero: CONCIERTOS.length, etiqueta: 'Vistos', completa: 'Conciertos' },
-    { numero: favoritos, etiqueta: 'Favoritos' },
-    { numero: PROXIMOS.length, etiqueta: 'Próximos', naranja: true },
+    { numero: CONCIERTOS.length, etiqueta: 'Vistos', descripcion: `${CONCIERTOS.length} Conciertos` },
+    { numero: favoritos, etiqueta: 'Favoritos', descripcion: `${favoritos} Favoritos` },
+    { numero: PROXIMOS.length, etiqueta: 'Próximos', descripcion: `${PROXIMOS.length} Próximos`, naranja: true },
   ];
   return (
     <Pantalla barra="perfil">
@@ -32,13 +33,8 @@ export default function Perfil() {
         </View>
       </View>
 
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 20 }}>
-        {cifras.map((c) => (
-          <View key={c.etiqueta} accessible accessibilityLabel={`${c.numero} ${c.completa ?? c.etiqueta}`} style={{ flex: 1, borderWidth: 1, borderColor: COLORES.line2, paddingVertical: 10, paddingHorizontal: 8 }}>
-            <Text style={{ fontFamily: FUENTES.titulo, fontSize: 40, lineHeight: 38, color: c.naranja ? COLORES.accent : COLORES.text }}>{c.numero}</Text>
-            <Text style={{ marginTop: 4, fontFamily: FUENTES.textoFuerte, fontSize: 10, letterSpacing: 1, color: COLORES.muted, textTransform: 'uppercase' }}>{c.etiqueta}</Text>
-          </View>
-        ))}
+      <View style={{ marginTop: 20 }}>
+        <FilaCifras cifras={cifras} />
       </View>
 
       <Seccion titulo="Tus datos" />

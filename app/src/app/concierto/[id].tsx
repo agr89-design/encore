@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { Seccion } from '../../components/bloques.tsx';
 import { Cabecera } from '../../components/Cabecera.tsx';
 import { Entrada } from '../../components/Entrada.tsx';
 import { Estrellas } from '../../components/Estrellas.tsx';
@@ -14,18 +15,6 @@ import { numeroEnHistoria } from '../../lib/historia.ts';
 import { COLORES, FUENTES, MEDIDAS } from '../../theme/tokens.ts';
 
 const COLORES_AVATAR = [COLORES.accent, COLORES.paper];
-
-function Seccion({ titulo, derecha, children }: { titulo: string; derecha?: string; children: React.ReactNode }) {
-  return (
-    <View style={{ marginTop: 26, paddingTop: 14, borderTopWidth: 2, borderTopColor: COLORES.text }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 12 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: FUENTES.tituloMedio, fontSize: 28, lineHeight: 30, color: COLORES.text, textTransform: 'uppercase' }}>{titulo}</Text>
-        {derecha ? <Texto variante="etiqueta">{derecha}</Texto> : null}
-      </View>
-      {children}
-    </View>
-  );
-}
 
 function FilaCancion({ n, cancion }: { n: number; cancion: Cancion }) {
   return (

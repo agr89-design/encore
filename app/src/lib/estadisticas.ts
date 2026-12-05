@@ -1,5 +1,6 @@
 import type { Concierto, Festival } from '../datos/tipos.ts';
 import { anioDe, mesDe } from './fechas.ts';
+import { porFechaYId } from './historia.ts';
 
 type Entrada = { nombre: string; total: number };
 
@@ -44,10 +45,6 @@ export function ranking<T>(items: T[], clave: (x: T) => string | string[], limit
     .map(([nombre, total]) => ({ nombre, total }))
     .sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre))
     .slice(0, limite);
-}
-
-function porFechaYId(a: Concierto, b: Concierto): number {
-  return a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id);
 }
 
 export function resumenAnio(

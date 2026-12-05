@@ -2,7 +2,8 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Barras } from '../../components/Barras.tsx';
-import { FilaCifras, ListaRanking, PestanasEstadisticas, SeccionEstadisticas } from '../../components/BloquesEstadisticas.tsx';
+import { ListaRanking, PestanasEstadisticas } from '../../components/BloquesEstadisticas.tsx';
+import { FilaCifras, Seccion } from '../../components/bloques.tsx';
 import { Estrellas } from '../../components/Estrellas.tsx';
 import { Chip, Pantalla, Texto } from '../../components/ui.tsx';
 import { CONCIERTOS, FESTIVALES, HOY } from '../../datos/ejemplo.ts';
@@ -62,17 +63,17 @@ export default function EstadisticasAnio() {
       <View style={{ marginTop: 16 }}>
         <FilaCifras
           cifras={[
-            { valor: r.total, etiqueta: r.total === 1 ? 'CONCIERTO' : 'CONCIERTOS', descripcion: `${r.total} ${r.total === 1 ? 'concierto' : 'conciertos'}` },
-            { valor: r.festivales, etiqueta: r.festivales === 1 ? 'FESTIVAL' : 'FESTIVALES', descripcion: `${r.festivales} ${r.festivales === 1 ? 'festival' : 'festivales'}` },
-            { valor: r.ciudades, etiqueta: r.ciudades === 1 ? 'CIUDAD' : 'CIUDADES', descripcion: `${r.ciudades} ${r.ciudades === 1 ? 'ciudad' : 'ciudades'}` },
+            { numero: r.total, etiqueta: r.total === 1 ? 'CONCIERTO' : 'CONCIERTOS', descripcion: `${r.total} ${r.total === 1 ? 'concierto' : 'conciertos'}` },
+            { numero: r.festivales, etiqueta: r.festivales === 1 ? 'FESTIVAL' : 'FESTIVALES', descripcion: `${r.festivales} ${r.festivales === 1 ? 'festival' : 'festivales'}` },
+            { numero: r.ciudades, etiqueta: r.ciudades === 1 ? 'CIUDAD' : 'CIUDADES', descripcion: `${r.ciudades} ${r.ciudades === 1 ? 'ciudad' : 'ciudades'}` },
           ]}
         />
       </View>
 
       {maximo > 0 ? (
-        <SeccionEstadisticas titulo="Tu mes" aparte={`${MESES_LARGOS[mesTop]} · ${maximo}`.toUpperCase()}>
+        <Seccion espacio={8} titulo="Tu mes" derecha={`${MESES_LARGOS[mesTop]} · ${maximo}`.toUpperCase()}>
           <Barras datos={datosMes} alto={110} />
-        </SeccionEstadisticas>
+        </Seccion>
       ) : null}
 
       {r.primero && r.ultimo ? (
@@ -102,13 +103,13 @@ export default function EstadisticasAnio() {
       ) : null}
 
       {r.conQuien.length > 0 ? (
-        <SeccionEstadisticas titulo="Con quién">
+        <Seccion espacio={8} titulo="Con quién">
           <ListaRanking items={r.conQuien} unidad={['concierto', 'conciertos']} />
-        </SeccionEstadisticas>
+        </Seccion>
       ) : null}
 
       {r.primerasVeces.length > 0 ? (
-        <SeccionEstadisticas titulo="Primeras veces" aparte={String(r.primerasVeces.length)}>
+        <Seccion espacio={8} titulo="Primeras veces" derecha={String(r.primerasVeces.length)}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {r.primerasVeces.map((a) => (
               <View key={a} style={{ maxWidth: '100%', minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderWidth: 1, borderColor: COLORES.line2 }}>
@@ -116,7 +117,7 @@ export default function EstadisticasAnio() {
               </View>
             ))}
           </View>
-        </SeccionEstadisticas>
+        </Seccion>
       ) : null}
     </Pantalla>
   );

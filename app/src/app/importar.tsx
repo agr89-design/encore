@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import React from 'react';
 import { Text, View } from 'react-native';
 import { Cabecera } from '../components/Cabecera.tsx';
+import { FilaCifras } from '../components/bloques.tsx';
 import { Boton, Pantalla, Texto } from '../components/ui.tsx';
 import { CONCIERTOS, FESTIVALES, LINEAS_SIN_EMPAREJAR, PROXIMOS } from '../datos/ejemplo.ts';
 import { COLORES, FUENTES } from '../theme/tokens.ts';
@@ -58,11 +59,8 @@ export default function Importar() {
         </Text>
       </View>
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 14 }}>
-        {resumen.map((r) => (
-          <Caja key={r.etiqueta} numero={r.numero} etiqueta={r.etiqueta} />
-        ))}
-        <Caja numero={LINEAS_SIN_EMPAREJAR} etiqueta="Revisar" resaltada />
+      <View style={{ marginTop: 14 }}>
+        <FilaCifras columnas={2} cifras={[...resumen, { numero: LINEAS_SIN_EMPAREJAR, etiqueta: 'Revisar', destacado: true }]} />
       </View>
 
       <View style={{ marginTop: 8 }}>
@@ -91,21 +89,5 @@ export default function Importar() {
         </View>
       </View>
     </Pantalla>
-  );
-}
-
-function Caja({ numero, etiqueta, resaltada = false }: { numero: number; etiqueta: string; resaltada?: boolean }) {
-  const color = resaltada ? COLORES.onAccent : COLORES.text;
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${numero} ${etiqueta}`}
-      style={{ flexBasis: '48%', flexGrow: 1, paddingVertical: 10, paddingHorizontal: 12, borderWidth: 1, borderColor: resaltada ? COLORES.accent : COLORES.line2, backgroundColor: resaltada ? COLORES.accent : 'transparent' }}
-    >
-      <Text style={{ fontFamily: FUENTES.titulo, fontSize: 30, lineHeight: 30, color }}>{numero}</Text>
-      <Text style={{ marginTop: 4, fontFamily: FUENTES.textoFuerte, fontSize: 11, letterSpacing: 1.5, color: resaltada ? COLORES.onAccent : COLORES.muted, textTransform: 'uppercase' }}>
-        {etiqueta}
-      </Text>
-    </View>
   );
 }

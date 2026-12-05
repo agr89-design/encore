@@ -1,7 +1,8 @@
 import type { Concierto, FilaHistoria, Festival } from '../datos/tipos.ts';
 import { anioDe } from './fechas.ts';
 
-function porFechaYId(a: Concierto, b: Concierto): number {
+/** Orden por fecha y, a igualdad de fecha, por id (estable). */
+export function porFechaYId(a: Concierto, b: Concierto): number {
   return a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id);
 }
 

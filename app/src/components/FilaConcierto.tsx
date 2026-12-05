@@ -3,13 +3,13 @@ import { Pressable, Text, View } from 'react-native';
 import type { Concierto } from '../datos/tipos.ts';
 import { estrellas, fechaCorta, tamanoTitulo, textoValoracion } from '../lib/fechas.ts';
 import { COLORES, FUENTES } from '../theme/tokens.ts';
+import { ColumnaFecha } from './bloques.tsx';
 import { FotoArtista } from './FotoArtista.tsx';
 import { Icono } from './Iconos.tsx';
 
 type Props = { concierto: Concierto; onPress?: () => void };
 
 export function FilaConcierto({ concierto, onPress }: Props) {
-  const [dia, mes] = fechaCorta(concierto.fecha).split(' ');
   const tam = tamanoTitulo(concierto.artista, 30);
   const valorado = concierto.valoracion !== undefined;
   return (
@@ -19,10 +19,7 @@ export function FilaConcierto({ concierto, onPress }: Props) {
       onPress={onPress}
       style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: COLORES.line }}
     >
-      <View style={{ width: 54 }}>
-        <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 13, lineHeight: 17, color: COLORES.accent }}>{dia}</Text>
-        <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 13, lineHeight: 17, color: COLORES.accent }}>{mes}</Text>
-      </View>
+      <ColumnaFecha fecha={concierto.fecha} />
       <FotoArtista artista={concierto.artista} tamano={48} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ fontFamily: FUENTES.tituloMedio, fontSize: tam, lineHeight: Math.round(tam * 1.05), color: COLORES.text, textTransform: 'uppercase' }}>{concierto.artista}</Text>

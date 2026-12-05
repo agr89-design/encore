@@ -25,6 +25,11 @@ export function fechaCorta(f: Fecha): string {
   return `${dia} ${MESES_CORTOS[mes - 1]}`;
 }
 
+export function partesFechaCorta(f: Fecha): { dia: string; mes: string } {
+  const { mes, dia } = partes(f);
+  return { dia: String(dia), mes: MESES_CORTOS[mes - 1] };
+}
+
 export function fechaLarga(f: Fecha): string {
   const { anio, mes, dia } = partes(f);
   return `${dia} de ${MESES_LARGOS[mes - 1]} de ${anio}`;

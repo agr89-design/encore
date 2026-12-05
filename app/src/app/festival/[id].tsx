@@ -2,13 +2,15 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { FilaCifras, Seccion } from '../../components/bloques.tsx';
 import { Cabecera } from '../../components/Cabecera.tsx';
 import { Estrellas } from '../../components/Estrellas.tsx';
 import { FilaConcierto } from '../../components/FilaConcierto.tsx';
 import { NoEncontrado } from '../../components/NoEncontrado.tsx';
 import { Chip, Pantalla, Texto } from '../../components/ui.tsx';
 import { buscarFestival, CONCIERTOS } from '../../datos/ejemplo.ts';
-import { diasEntre, fechaCorta, tamanoTitulo, textoValoracion } from '../../lib/fechas.ts';
+import { porFechaYId } from '../../lib/historia.ts';
+import { diasEntre, fechaCorta, partesFechaCorta, tamanoTitulo, textoValoracion } from '../../lib/fechas.ts';
 import { COLORES, FUENTES, MEDIDAS } from '../../theme/tokens.ts';
 
 // DATOS DE EJEMPLO (fase 1): cartel inventado por día, en el orden de diasEntre.
@@ -49,28 +51,6 @@ function Casilla({ marcada }: { marcada: boolean }) {
   );
 }
 
-function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
-  return (
-    <View style={{ marginTop: 26, paddingTop: 14, borderTopWidth: 2, borderTopColor: COLORES.text }}>
-      <Text accessibilityRole="header" style={{ fontFamily: FUENTES.tituloMedio, fontSize: 28, lineHeight: 30, color: COLORES.text, textTransform: 'uppercase', marginBottom: 4 }}>{titulo}</Text>
-      {children}
-    </View>
-  );
-}
-
-function Cifra({ valor, etiqueta, descripcion }: { valor: React.ReactNode; etiqueta: string; descripcion: string }) {
-  return (
-    <View accessible accessibilityLabel={descripcion} style={{ flex: 1, minWidth: 0, borderWidth: 1, borderColor: COLORES.line2, paddingVertical: 10, paddingHorizontal: 8 }}>
-      <View style={{ minHeight: 36, justifyContent: 'center' }}>{valor}</View>
-      <Texto variante="etiqueta" tamano={10}>{etiqueta}</Texto>
-    </View>
-  );
-}
-
-function NumeroCifra({ children }: { children: string }) {
-  return <Text style={{ fontFamily: FUENTES.titulo, fontSize: 36, lineHeight: 36, color: COLORES.text }}>{children}</Text>;
-}
-
 export default function PantallaFestival() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -81,7 +61,7 @@ export default function PantallaFestival() {
 
   if (!festival) return <NoEncontrado que="festival" />;
 
-  const vistos = CONCIERTOS.filter((c) => c.festivalId === festival.id).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id));
+  const vistos = CONCIERTOS.filter((c) => c.festivalId === festival.id).sort(porFechaYId);
   const dias = diasEntre(festival.inicio, festival.fin);
   const dia = dias[Math.min(diaActivo, dias.length - 1)];
   const cartelDia = CARTEL_EJEMPLO[festival.id]?.[dias.indexOf(dia)] ?? CARTEL_GENERICO;
@@ -90,8 +70,8 @@ export default function PantallaFestival() {
   const clave = (nombre: string) => `${festival.id}|${dia}|${nombre}`;
   const marcada = (nombre: string) => cambios[clave(nombre)] ?? vistosDia.includes(nombre);
 
-  const [d1, m1] = fechaCorta(festival.inicio).split(' ');
-  const [d2, m2] = fechaCorta(festival.fin).split(' ');
+  const { dia: d1, mes: m1 } = partesFechaCorta(festival.inicio);
+  const { dia: d2, mes: m2 } = partesFechaCorta(festival.fin);
   const rango = festival.inicio === festival.fin ? `${d1} ${m1}` : m1 === m2 ? `${d1}–${d2} ${m1}` : `${d1} ${m1} – ${d2} ${m2}`;
   const tamFestival = tamanoTitulo(`${festival.nombre} ${festival.edicion}`, 68);
   const subtitulo = [rango, festival.ciudad.toUpperCase(), festival.acompanantes.length > 0 ? `CON ${festival.acompanantes.join(' Y ').toUpperCase()}` : null].filter(Boolean).join(' · ');
@@ -110,17 +90,21 @@ export default function PantallaFestival() {
       </View>
       {festival.nota ? <Text style={{ marginTop: 10, fontFamily: FUENTES.texto, fontSize: 16, lineHeight: 24, color: COLORES.text }}>{festival.nota}</Text> : null}
 
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 20 }}>
-        <Cifra valor={<NumeroCifra>{String(dias.length)}</NumeroCifra>} etiqueta="DÍAS" descripcion={`${dias.length} ${dias.length === 1 ? 'día' : 'días'}`} />
-        <Cifra valor={<NumeroCifra>{String(vistos.length)}</NumeroCifra>} etiqueta="VISTOS" descripcion={`${vistos.length} ${vistos.length === 1 ? 'concierto visto' : 'conciertos vistos'}`} />
-        <Cifra
-          valor={festival.valoracion === undefined ? <Text style={{ fontFamily: FUENTES.texto, fontSize: 14, lineHeight: 18, color: COLORES.muted }}>Sin valorar</Text> : <Estrellas valor={festival.valoracion} tamano={14} />}
-          etiqueta="NOTA"
-          descripcion={`Valoración: ${textoValoracion(festival.valoracion)}`}
+      <View style={{ marginTop: 20 }}>
+        <FilaCifras
+          cifras={[
+            { numero: dias.length, etiqueta: 'DÍAS', descripcion: `${dias.length} ${dias.length === 1 ? 'día' : 'días'}` },
+            { numero: vistos.length, etiqueta: 'VISTOS', descripcion: `${vistos.length} ${vistos.length === 1 ? 'concierto visto' : 'conciertos vistos'}` },
+            {
+              numero: festival.valoracion === undefined ? <Text style={{ fontFamily: FUENTES.texto, fontSize: 14, lineHeight: 18, color: COLORES.muted }}>Sin valorar</Text> : <Estrellas valor={festival.valoracion} tamano={14} />,
+              etiqueta: 'NOTA',
+              descripcion: `Valoración: ${textoValoracion(festival.valoracion)}`,
+            },
+          ]}
         />
       </View>
 
-      <Seccion titulo="Los que viste">
+      <Seccion titulo="Los que viste" espacio={4}>
         {vistos.length === 0 ? (
           <Text style={{ marginTop: 8, fontFamily: FUENTES.texto, fontSize: 14, color: COLORES.muted }}>Todavía no has apuntado ningún concierto de este festival.</Text>
         ) : (
@@ -129,7 +113,7 @@ export default function PantallaFestival() {
       </Seccion>
 
       {dias.length > 0 ? (
-      <Seccion titulo="¿A quién más viste?">
+      <Seccion titulo="¿A quién más viste?" espacio={4}>
         <Text style={{ marginBottom: 12, fontFamily: FUENTES.texto, fontSize: 13, color: COLORES.muted }}>Quién tocó cada día (cartel de ejemplo)</Text>
         <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {dias.map((d, i) => (
