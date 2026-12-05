@@ -69,10 +69,10 @@ export default function Pendientes() {
               <Texto variante="etiqueta">{textoMotivo(l.motivo)}</Texto>
               <View style={{ flexDirection: 'row', gap: 12, marginTop: 6 }}>
                 <View style={{ flex: 1 }}>
-                  <Boton texto="Añadir" tipo="principal" desactivado={ocupado} onPress={() => anadir(l)} />
+                  <Boton texto="Añadir" etiqueta={`Añadir: ${l.texto}`} tipo="principal" desactivado={ocupado} onPress={() => anadir(l)} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Boton texto="Descartar" tipo="secundario" desactivado={ocupado} onPress={() => void hacer(() => marcarPendiente(l.id, 'descartada'))} />
+                  <Boton texto="Descartar" etiqueta={`Descartar: ${l.texto}`} tipo="secundario" desactivado={ocupado} onPress={() => void hacer(() => marcarPendiente(l.id, 'descartada'))} />
                 </View>
               </View>
             </View>
@@ -86,7 +86,7 @@ export default function Pendientes() {
             <View key={c.id} style={{ paddingBottom: 14 }}>
               <FilaConcierto concierto={c} onPress={() => router.push(`/concierto/${c.id}`)} />
               <View style={{ marginTop: 10 }}>
-                <Boton texto="Dejar así" tipo="secundario" desactivado={ocupado} onPress={() => void hacer(() => dejarSinEmparejar(c.id))} />
+                <Boton texto="Dejar así" etiqueta={`Dejar así: ${c.artista}`} tipo="secundario" desactivado={ocupado} onPress={() => void hacer(() => dejarSinEmparejar(c.id))} />
               </View>
             </View>
           ))}

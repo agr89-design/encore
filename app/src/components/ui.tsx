@@ -25,14 +25,14 @@ export function Titular({ children }: { children: React.ReactNode }) {
   );
 }
 
-type BotonProps = { texto: string; tipo: 'principal' | 'secundario'; onPress?: () => void; desactivado?: boolean };
+type BotonProps = { texto: string; tipo: 'principal' | 'secundario'; onPress?: () => void; desactivado?: boolean; /** Etiqueta accesible si el texto solo no basta (p. ej. botones repetidos en una lista). */ etiqueta?: string };
 
-export function Boton({ texto, tipo, onPress, desactivado = false }: BotonProps) {
+export function Boton({ texto, tipo, onPress, desactivado = false, etiqueta }: BotonProps) {
   const principal = tipo === 'principal';
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={texto}
+      accessibilityLabel={etiqueta ?? texto}
       accessibilityState={{ disabled: desactivado }}
       disabled={desactivado}
       onPress={onPress}
