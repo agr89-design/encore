@@ -7,8 +7,9 @@ import { Cabecera } from '../components/Cabecera.tsx';
 import { Entrada } from '../components/Entrada.tsx';
 import { Boton, Pantalla, Texto, Titular } from '../components/ui.tsx';
 import { nuevoAMano, nuevoDesdeSetlist, type NuevoConcierto, type SetlistEncontrado } from '../lib/conciertos.ts';
+import { validarBusqueda, type Consulta } from '../lib/busqueda.ts';
 import { crearConcierto } from '../lib/datos.ts';
-import { fechaAproximadaValida, fechaLarga, hoyLocal, leerAnio, leerFecha, leerFechaAproximada, textoFecha } from '../lib/fechas.ts';
+import { fechaAproximadaValida, fechaLarga, hoyLocal, leerFechaAproximada, textoFecha } from '../lib/fechas.ts';
 import { buscarConcierto, ErrorSetlistfm } from '../lib/setlistfm.ts';
 import { useHistoria } from '../state/Historia.tsx';
 import { COLORES, FUENTES, MEDIDAS } from '../theme/tokens.ts';
@@ -26,8 +27,6 @@ const CAMPO = {
 } as const;
 
 const PAGINA_MAXIMA = 10; // el proxy no admite más páginas
-
-type Consulta = { artista: string; fecha?: string; ciudad?: string; anio?: number };
 
 /** Lo ya traído de setlist.fm para una búsqueda: lo que se muestra y por dónde va. */
 type Resultados = { setlists: SetlistEncontrado[]; total: number; pagina: number; hayMas: boolean };
@@ -152,26 +151,21 @@ export default function Anadir() {
   const [masCargando, setMasCargando] = useState(false);
   const masRef = useRef(false);
   const [consulta, setConsulta] = useState<Consulta | null>(null);
+  const [fechaManoTexto, setFechaManoTexto] = useState('');
 
   // Búsqueda: fecha exacta, ciudad y año (al menos uno; fecha y año no a la vez).
-  const fecha = leerFecha(fechaTexto);
-  const anio = leerAnio(anioTexto);
-  const ciudadBuscar = ciudad.trim();
-  const ciudadValida = ciudadBuscar.length >= 2;
-  const artistaValido = artista.trim().length >= 2;
-  const errorFecha = fechaTexto.trim() !== '' && !fecha ? 'Fecha no válida. Usa DD/MM/AAAA.' : null;
-  const errorAnio = anioTexto.trim() !== '' && anio === null ? 'Año no válido (entre 1950 y 2100).' : null;
-  const errorCiudad = ciudadBuscar.length === 1 ? 'La ciudad necesita al menos 2 letras.' : null;
-  const errorJuntos = fecha && anio !== null ? 'Pon la fecha o el año, no los dos.' : null;
-  const puedeBuscar =
-    artistaValido && (fecha !== null || anio !== null || ciudadValida) && !errorFecha && !errorAnio && !errorCiudad && !errorJuntos;
+  const { consulta: consultaValida, errorArtista, errorFecha, errorCiudad, errorAnio, errorJuntos } = validarBusqueda({
+    artista,
+    fecha: fechaTexto,
+    ciudad,
+    anio: anioTexto,
+  });
+  const puedeBuscar = consultaValida !== null;
+  const artistaValido = artista.trim().length >= 2; // a mano basta con 2 (la base admite hasta 200)
 
   async function buscar() {
-    if (!puedeBuscar) return;
-    const c: Consulta = { artista: artista.trim() };
-    if (fecha) c.fecha = fecha;
-    if (ciudadValida) c.ciudad = ciudadBuscar;
-    if (anio !== null) c.anio = anio;
+    if (!consultaValida) return;
+    const c = consultaValida;
     setConsulta(c);
     setVista({ tipo: 'resultados', estado: 'cargando', ...SIN_RESULTADOS });
     try {
@@ -234,8 +228,9 @@ export default function Anadir() {
 
   function aMano() {
     setErrorGuardar(null);
-    // Lo escrito en la búsqueda pasa al formulario: si no había fecha, el año hace de fecha aproximada.
-    if (fechaTexto.trim() === '' && anio !== null) setFechaTexto(String(anio));
+    // Lo escrito en la búsqueda pasa al formulario (sin tocar los campos de la búsqueda):
+    // si no había fecha, el año hace de fecha aproximada.
+    setFechaManoTexto(fechaTexto.trim() !== '' ? fechaTexto : anioTexto.trim());
     setVista({ tipo: 'a_mano' });
   }
 
@@ -267,6 +262,7 @@ export default function Anadir() {
     contenido = (
       <>
         <Campo id="etiqueta-artista" etiqueta="Artista" value={artista} onChangeText={setArtista} maxLength={100} autoCorrect={false} placeholder="Nombre del artista" />
+        {errorArtista ? <Aviso texto={errorArtista} /> : null}
         <Campo id="etiqueta-fecha" etiqueta="Fecha" value={fechaTexto} onChangeText={setFechaTexto} maxLength={10} keyboardType="numbers-and-punctuation" placeholder="DD/MM/AAAA" onSubmitEditing={() => void buscar()} />
         {errorFecha ? <Aviso texto={errorFecha} /> : null}
         <Campo id="etiqueta-ciudad-buscar" etiqueta="Ciudad" value={ciudad} onChangeText={setCiudad} maxLength={100} autoCorrect={false} placeholder="Madrid" onSubmitEditing={() => void buscar()} />
@@ -365,10 +361,10 @@ export default function Anadir() {
       </>
     );
   } else {
-    const aprox = leerFechaAproximada(fechaTexto);
+    const aprox = leerFechaAproximada(fechaManoTexto);
     const futura = aprox !== null && !fechaAproximadaValida(aprox.fecha, aprox.precision, hoyLocal());
     const errorFechaMano =
-      fechaTexto.trim() === ''
+      fechaManoTexto.trim() === ''
         ? null
         : !aprox
           ? 'Fecha no válida. Usa DD/MM/AAAA, MM/AAAA o AAAA.'
@@ -382,7 +378,7 @@ export default function Anadir() {
     contenido = (
       <>
         <Campo id="etiqueta-artista" etiqueta="Artista" value={artista} onChangeText={setArtista} maxLength={200} autoCorrect={false} />
-        <Campo id="etiqueta-fecha" etiqueta="Fecha" value={fechaTexto} onChangeText={setFechaTexto} maxLength={10} keyboardType="numbers-and-punctuation" placeholder="DD/MM/AAAA, MM/AAAA o AAAA" />
+        <Campo id="etiqueta-fecha" etiqueta="Fecha" value={fechaManoTexto} onChangeText={setFechaManoTexto} maxLength={10} keyboardType="numbers-and-punctuation" placeholder="DD/MM/AAAA, MM/AAAA o AAAA" />
         {errorFechaMano ? <Aviso texto={errorFechaMano} /> : null}
         {aprox && !futura ? (
           <View style={{ marginTop: 6 }} accessibilityLiveRegion="polite">
