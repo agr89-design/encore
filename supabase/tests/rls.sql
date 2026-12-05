@@ -571,6 +571,148 @@ insert into resultado select 'Enlaces del concierto borrado', count(*) from publ
   where concierto_id = 'c0000000-0000-0000-0000-0000000000a2';
 insert into resultado select 'Acompañantes tras borrar un concierto', count(*) from public.acompanantes;
 
+-- ── Fase 4: importar_lote, pendientes y límites por uso, como A ──
+
+-- A está en el tope de conciertos: se borra el relleno para que el tope no tape los duplicados (23505)
+delete from public.conciertos where artista like 'Relleno %';
+
+-- Un lote con un concierto, un festival y un pendiente; se guarda para repetirlo igual.
+-- Los acompañantes ya existen (Laura y Pablo): se reutilizan y no se crean otros.
+select set_config('prueba.lote', '[
+  {"tipo": "concierto", "linea_clave": "k1", "artista": "Importado", "fecha": "2018-05-10", "sala": "La Riviera",
+   "ciudad": "Madrid", "pais": "España", "setlistfm_id": "7a1b2c3d",
+   "setlistfm_url": "https://www.setlist.fm/setlist/importado/2018/x.html", "artista_mbid": null,
+   "estado": "asistido", "emparejado": "si", "nota": "De la nota", "acompanantes": ["laura "],
+   "canciones": [{"titulo": "Primera", "en_encore": false}, {"titulo": "Bis", "en_encore": true}]},
+  {"tipo": "festival", "linea_clave": "k2", "nombre": "Festival Importado", "anio": 2019, "nota": null,
+   "acompanantes": ["Pablo"]},
+  {"tipo": "pendiente", "linea_clave": "k3", "texto": "algo raro en 2017", "motivo": "dudosa", "artista": null,
+   "fecha": null, "fecha_precision": null}
+]', true);
+
+do $$
+declare
+  v jsonb;
+begin
+  v := public.importar_lote(current_setting('prueba.lote')::jsonb);
+  insert into resultado values ('importar_lote: creados', (v ->> 'creados')::bigint);
+  insert into resultado values ('importar_lote: ya_estaban', (v ->> 'ya_estaban')::bigint);
+  -- La misma llamada otra vez: todo ya estaba
+  v := public.importar_lote(current_setting('prueba.lote')::jsonb);
+  insert into resultado values ('importar_lote repetido: creados', (v ->> 'creados')::bigint);
+  insert into resultado values ('importar_lote repetido: ya_estaban', (v ->> 'ya_estaban')::bigint);
+  -- Otra línea con el mismo artista (otras mayúsculas) el mismo día
+  v := public.importar_lote('[{"tipo": "concierto", "linea_clave": "k4", "artista": " IMPORTADO", "fecha": "2018-05-10"}]'::jsonb);
+  insert into resultado values ('importar_lote: mismo artista y día con otra línea', (v ->> 'ya_estaban')::bigint);
+  -- Otra línea con el mismo festival y año
+  v := public.importar_lote('[{"tipo": "festival", "linea_clave": "k5", "nombre": "festival IMPORTADO ", "anio": 2019}]'::jsonb);
+  insert into resultado values ('importar_lote: mismo festival y año con otra línea', (v ->> 'ya_estaban')::bigint);
+  -- Más de 50 elementos: se rechaza el lote entero (22023)
+  begin
+    perform public.importar_lote((select jsonb_agg(jsonb_build_object(
+      'tipo', 'pendiente', 'linea_clave', 'm' || g, 'texto', 'Línea ' || g, 'motivo', 'dudosa'))
+      from generate_series(1, 51) as g));
+    insert into resultado values ('A pasa 51 elementos a importar_lote', 1);
+  exception when invalid_parameter_value then
+    insert into resultado values ('A pasa 51 elementos a importar_lote', 0);
+  end;
+end $$;
+
+insert into resultado select 'importar_lote guarda el concierto', count(*) from public.conciertos
+  where linea_clave = 'k1' and fecha_precision = 'dia' and emparejado = 'si' and estado = 'asistido' and nota = 'De la nota';
+insert into resultado select 'Canciones de importar_lote en orden', count(*) from public.canciones c
+  join public.conciertos k on k.id = c.concierto_id
+  where k.linea_clave = 'k1'
+    and ((c.posicion = 1 and c.titulo = 'Primera' and not c.en_encore) or (c.posicion = 2 and c.titulo = 'Bis' and c.en_encore));
+insert into resultado select 'Enlaces de concierto de importar_lote', count(*) from public.concierto_acompanantes ca
+  join public.conciertos k on k.id = ca.concierto_id
+  where k.linea_clave = 'k1' and ca.acompanante_id = 'a0000000-0000-0000-0000-0000000000a1';
+insert into resultado select 'Enlaces de festival de importar_lote', count(*) from public.festival_acompanantes fa
+  join public.festivales f on f.id = fa.festival_id
+  where f.linea_clave = 'k2' and f.anio = 2019 and fa.acompanante_id = 'a0000000-0000-0000-0000-0000000000a2';
+insert into resultado select 'importar_lote guarda el pendiente', count(*) from public.lineas_pendientes
+  where linea_clave = 'k3' and motivo = 'dudosa' and estado = 'pendiente';
+
+-- B no ve, no cambia y no borra los pendientes de A (B no tiene pendientes)
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
+insert into resultado select 'B ve pendientes de A', count(*) from public.lineas_pendientes;
+with cambiado as (
+  update public.lineas_pendientes set estado = 'descartada' where user_id = '00000000-0000-0000-0000-00000000000a' returning 1
+)
+insert into resultado select 'B cambia el estado de pendientes de A', count(*) from cambiado;
+with borrado as (delete from public.lineas_pendientes where user_id = '00000000-0000-0000-0000-00000000000a' returning 1)
+insert into resultado select 'B borra pendientes de A', count(*) from borrado;
+
+-- A solo puede cambiar el estado de sus pendientes, y el motivo tiene que ser uno de la lista
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+do $$
+begin
+  begin
+    update public.lineas_pendientes set texto = 'Cambiado' where linea_clave = 'k3';
+    insert into resultado values ('A cambia el texto de su pendiente', 1);
+  exception when insufficient_privilege then
+    insert into resultado values ('A cambia el texto de su pendiente', 0);
+  end;
+  begin
+    insert into public.lineas_pendientes (texto, linea_clave, motivo) values ('Otra línea', 'k6', 'otro');
+    insert into resultado values ('A apunta un pendiente con un motivo desconocido', 1);
+  exception when check_violation then
+    insert into resultado values ('A apunta un pendiente con un motivo desconocido', 0);
+  end;
+end $$;
+with cambiado as (
+  update public.lineas_pendientes set estado = 'descartada' where linea_clave = 'k3' returning 1
+)
+insert into resultado select 'A descarta su pendiente', count(*) from cambiado;
+
+-- Límites por uso: un uso desconocido no pasa; «ia» deja 20 por hora (now() no avanza en la transacción)
+insert into resultado values ('consumir_limite_de con un uso desconocido', public.consumir_limite_de('nada')::integer);
+do $$
+declare
+  dentro integer := 0;
+  ok     boolean;
+begin
+  for i in 1..61 loop
+    ok := public.consumir_limite_de('ia');
+    if ok then
+      dentro := dentro + 1;
+    end if;
+    if i = 21 then
+      insert into resultado values ('Llamada 21 a consumir_limite_de ia', ok::integer);
+    end if;
+  end loop;
+  insert into resultado values ('Llamadas a consumir_limite_de ia dentro del límite', dentro);
+end $$;
+do $$
+begin
+  begin
+    perform 1 from public.limite_usos;
+    insert into resultado values ('authenticated lee limite_usos', 1);
+  exception when insufficient_privilege then
+    insert into resultado values ('authenticated lee limite_usos', 0);
+  end;
+end $$;
+
+-- anon no lee pendientes ni gasta límites
+reset role;
+set local role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+do $$
+begin
+  begin
+    perform 1 from public.lineas_pendientes;
+    insert into resultado values ('anon lee lineas_pendientes', 1);
+  exception when insufficient_privilege then
+    insert into resultado values ('anon lee lineas_pendientes', 0);
+  end;
+  begin
+    perform public.consumir_limite_de('ia');
+    insert into resultado values ('anon ejecuta consumir_limite_de', 1);
+  exception when insufficient_privilege then
+    insert into resultado values ('anon ejecuta consumir_limite_de', 0);
+  end;
+end $$;
+
 -- ── Comprobación ──
 reset role;
 do $$
@@ -699,8 +841,38 @@ begin
   if (select valor from resultado where paso = 'Enlaces del concierto borrado') is distinct from 0 then raise exception 'FALLO: borrar el concierto no se lleva sus enlaces'; end if;
   if (select valor from resultado where paso = 'Acompañantes tras borrar un concierto') is distinct from 2 then raise exception 'FALLO: borrar el concierto se lleva a las personas'; end if;
 
+  -- Fase 4: importar_lote
+  if (select valor from resultado where paso = 'importar_lote: creados') is distinct from 3 then raise exception 'FALLO: importar_lote no crea el concierto, el festival y el pendiente'; end if;
+  if (select valor from resultado where paso = 'importar_lote: ya_estaban') is distinct from 0 then raise exception 'FALLO: importar_lote cuenta como repetido algo nuevo'; end if;
+  if (select valor from resultado where paso = 'importar_lote repetido: creados') is distinct from 0 then raise exception 'FALLO: importar_lote duplica al repetir el lote'; end if;
+  if (select valor from resultado where paso = 'importar_lote repetido: ya_estaban') is distinct from 3 then raise exception 'FALLO: importar_lote no cuenta lo que ya estaba'; end if;
+  if (select valor from resultado where paso = 'importar_lote: mismo artista y día con otra línea') is distinct from 1 then raise exception 'FALLO: importar_lote acepta el mismo artista el mismo día con otra línea'; end if;
+  if (select valor from resultado where paso = 'importar_lote: mismo festival y año con otra línea') is distinct from 1 then raise exception 'FALLO: importar_lote acepta el mismo festival el mismo año con otra línea'; end if;
+  if (select valor from resultado where paso = 'A pasa 51 elementos a importar_lote') is distinct from 0 then raise exception 'FALLO: importar_lote acepta más de 50 elementos'; end if;
+  if (select valor from resultado where paso = 'importar_lote guarda el concierto') is distinct from 1 then raise exception 'FALLO: importar_lote no guarda el concierto con su línea, estado y nota'; end if;
+  if (select valor from resultado where paso = 'Canciones de importar_lote en orden') is distinct from 2 then raise exception 'FALLO: importar_lote no guarda el setlist en orden'; end if;
+  if (select valor from resultado where paso = 'Enlaces de concierto de importar_lote') is distinct from 1 then raise exception 'FALLO: importar_lote no enlaza el concierto con su acompañante'; end if;
+  if (select valor from resultado where paso = 'Enlaces de festival de importar_lote') is distinct from 1 then raise exception 'FALLO: importar_lote no enlaza el festival con su acompañante'; end if;
+  if (select valor from resultado where paso = 'importar_lote guarda el pendiente') is distinct from 1 then raise exception 'FALLO: importar_lote no guarda el pendiente'; end if;
+
+  -- Fase 4: pendientes
+  if (select valor from resultado where paso = 'B ve pendientes de A') is distinct from 0 then raise exception 'FALLO: B ve los pendientes de A'; end if;
+  if (select valor from resultado where paso = 'B cambia el estado de pendientes de A') is distinct from 0 then raise exception 'FALLO: B ha cambiado el estado de pendientes de A'; end if;
+  if (select valor from resultado where paso = 'B borra pendientes de A') is distinct from 0 then raise exception 'FALLO: B ha borrado pendientes de A'; end if;
+  if (select valor from resultado where paso = 'A cambia el texto de su pendiente') is distinct from 0 then raise exception 'FALLO: se puede cambiar el texto de un pendiente'; end if;
+  if (select valor from resultado where paso = 'A descarta su pendiente') is distinct from 1 then raise exception 'FALLO: A no puede descartar su pendiente'; end if;
+  if (select valor from resultado where paso = 'A apunta un pendiente con un motivo desconocido') is distinct from 0 then raise exception 'FALLO: se acepta un pendiente con un motivo desconocido'; end if;
+  if (select valor from resultado where paso = 'anon lee lineas_pendientes') is distinct from 0 then raise exception 'FALLO: anon puede leer lineas_pendientes'; end if;
+
+  -- Fase 4: límites por uso
+  if (select valor from resultado where paso = 'anon ejecuta consumir_limite_de') is distinct from 0 then raise exception 'FALLO: anon puede ejecutar consumir_limite_de'; end if;
+  if (select valor from resultado where paso = 'consumir_limite_de con un uso desconocido') is distinct from 0 then raise exception 'FALLO: consumir_limite_de deja pasar un uso desconocido'; end if;
+  if (select valor from resultado where paso = 'Llamadas a consumir_limite_de ia dentro del límite') is distinct from 20 then raise exception 'FALLO: consumir_limite_de no deja 20 llamadas de ia por hora'; end if;
+  if (select valor from resultado where paso = 'Llamada 21 a consumir_limite_de ia') is distinct from 0 then raise exception 'FALLO: consumir_limite_de deja pasar la llamada 21 de ia en una hora'; end if;
+  if (select valor from resultado where paso = 'authenticated lee limite_usos') is distinct from 0 then raise exception 'FALLO: authenticated puede leer limite_usos'; end if;
+
   -- Cada paso se ha apuntado una sola vez (ninguno se ha saltado)
-  if (select count(*) from resultado) is distinct from 91 or (select count(distinct paso) from resultado) is distinct from 91 then
+  if (select count(*) from resultado) is distinct from 115 or (select count(distinct paso) from resultado) is distinct from 115 then
     raise exception 'FALLO: faltan o sobran pasos en la prueba (% apuntados)', (select count(*) from resultado);
   end if;
 
