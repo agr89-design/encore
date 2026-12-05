@@ -26,7 +26,6 @@ Hoy esa historia vive en **una nota de Google** con una línea por concierto: *n
 **No-objetivos (v1)**
 - Multiusuario, red social, compartir o seguir a otros.
 - Géneros musicales (setlist.fm no los da; necesitaría otra fuente).
-- Fotos de artistas de terceros.
 - Venta de entradas, descubrimiento de conciertos o avisos de giras.
 - Sincronizar con la nota de Google de forma continua: la importación es puntual.
 
@@ -118,6 +117,7 @@ Lienzo: https://claude.ai/artifact/FkkZYED8NZdLrPGZFEg8P4
 - **Aviso de próximos:** notificación local del móvil (sin servidor de push).
 - **Distribución:** Expo Go para probar y APK con EAS para el día a día, como Butaca.
 - **Tipografías:** empaquetadas con `@expo-google-fonts`, como Butaca, sin cargar de Google en tiempo de ejecución.
+- **Fotos de artistas (05-12-2026):** desde la API pública de Deezer, sin clave, a través de una Edge Function con caché (fase 3). Revisar sus condiciones de uso y la atribución que pidan antes de activarlo; la CSP de la web tendrá que permitir su CDN de imágenes. En la fase 1, solo el hueco con las iniciales.
 - **Foto propia:** pasa a una fase posterior, porque necesita Supabase Storage. Hasta entonces no está en la v1.
 
 ## 11. Lo que queda a criterio de quien construye

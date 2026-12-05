@@ -51,7 +51,7 @@ Solo hay un color de acento. El modo claro queda para más adelante.
 
 ## La entrada de papel
 
-Es la firma visual de cada concierto y sustituye a las fotos de artistas. Papel blanco roto con muescas, el artista en letra de cartel, la fecha, la sala y el **número del concierto en tu historia**. En las listas, cada fila lleva la fecha en naranja a la izquierda. La foto propia llegará en una fase posterior.
+Es la firma visual de cada concierto. Desde el 05-12-2026 la acompaña la **foto del artista** (Deezer): en la ficha, encima de la entrada, y en las filas como miniatura cuadrada. Sin foto, un cuadrado con las iniciales en Big Shoulders. Papel blanco roto con muescas, el artista en letra de cartel, la fecha, la sala y el **número del concierto en tu historia**. En las listas, cada fila lleva la fecha en naranja a la izquierda. La foto propia llegará en una fase posterior.
 
 ## Pantallas
 
@@ -82,7 +82,7 @@ Es la firma visual de cada concierto y sustituye a las fotos de artistas. Papel 
 ## Cambios respecto a los bocetos
 
 - Fuera la dirección verde con crema y la serif.
-- Fuera las fotos de artistas, la barra de navegación de iPhone y el botón + central.
+- Fuera la barra de navegación de iPhone y el botón + central. Las fotos de artistas vuelven el 05-12-2026, desde Deezer.
 - Fuera los géneros en Estadísticas (setlist.fm no los da).
 - Entran «Con quién más», el aviso de «sin emparejar» y la pantalla de importar.
 - Corregidos los datos que no cuadraban: «Yellow» en el setlist de Limp Bizkit, la numeración del setlist, la racha y los años, y la valoración de Fontaines D.C.

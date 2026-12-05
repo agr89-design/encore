@@ -190,10 +190,16 @@ Expected: se parece a «Inicio» del lienzo; 2020 no aparece en la lista; los ch
 **Files:**
 - Create: `app/src/components/Entrada.tsx`, `app/src/components/Estrellas.tsx`, `app/src/components/Cabecera.tsx`, `app/src/components/NoEncontrado.tsx`
 - Create: `app/src/app/concierto/[id].tsx`
+- Create: `app/src/components/FotoArtista.tsx`
+- Modify: `app/src/components/FilaConcierto.tsx` (miniatura)
 
 **Interfaces:**
 - Consumes: `buscarConcierto`, `numeroEnHistoria`, `fechaCorta`, `fechaLarga`, `tamanoTitulo`, `textoValoracion`, `estrellas`.
 - Produces: `Entrada({ artista, fecha, sala, ciudad, numero })` (papel `#F5F1E8`, muescas a los lados, línea discontinua, artista con `tamanoTitulo(artista, 56)`, «Nº 87 en tu historia» en `#C2381F`); `Estrellas({ valor, tamano? })` con `accessibilityLabel={textoValoracion(valor)}`; `Cabecera({ titulo?, accion? })` (flecha volver de 44 px, `router.back()` o `/` si no hay historia); `NoEncontrado({ que: 'concierto' | 'festival' })`.
+
+- [ ] **Step 0: Hueco de la foto del artista (decisión del 05-12-2026)**
+
+`FotoArtista({ artista: string, tamano: number | 'ancho', uri?: string })`: si hay `uri`, la imagen (esquinas de 2 px, `accessibilityLabel={`Foto de ${artista}`}`); si no, un cuadrado `surface` con borde `line2` y las iniciales del artista (máximo 2 letras, de las dos primeras palabras) en Big Shoulders 900, color `muted`, decorativo (`aria-hidden`). En esta fase nunca hay `uri` (la foto real llega de Deezer en la fase 3). `iniciales(artista: string): string` va en `src/lib/texto.ts` con su test (`'Fontaines D.C.'` → `'FD'`, `'Jungle'` → `'J'`, `'  '` → `''`). En la ficha: `FotoArtista tamano="ancho"` (alto 200) encima de la entrada. En `FilaConcierto`: miniatura de 48 px entre la fecha y el texto.
 
 - [ ] **Step 1: Ficha**
 
