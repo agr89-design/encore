@@ -77,10 +77,17 @@ describe('limpiarBusqueda', () => {
         setlist({ eventDate: '2024-07-05' }),
         setlist({ eventDate: '31-02-2024' }),
         setlist({ artist: { mbid: MBID } }),
-        setlist(),
+        setlist({ eventDate: '01-01-1900' }),
+        setlist({ eventDate: '01-01-2101' }),
+        setlist({ id: 'abcd1234' }),
       ),
     );
-    assert.equal(r.setlists.length, 1);
+    assert.deepEqual(r.setlists.map((s) => s.id), ['abcd1234']);
+  });
+
+  it('acepta los años límite 1950 y 2100', () => {
+    const r = limpiarBusqueda(busqueda(setlist({ eventDate: '01-01-1950' }), setlist({ eventDate: '31-12-2100' })));
+    assert.deepEqual(r.setlists.map((s) => s.fecha), ['1950-01-01', '2100-12-31']);
   });
 
   it('mbid o url no válidos pasan a null', () => {

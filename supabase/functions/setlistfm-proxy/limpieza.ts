@@ -44,6 +44,8 @@ function aFechaIso(v: unknown): string | null {
   const d = Number(m[1]);
   const mes = Number(m[2]);
   const a = Number(m[3]);
+  // Mismo rango que el check de `conciertos.fecha` en la base de datos.
+  if (a < 1950 || a > 2100) return null;
   const f = new Date(Date.UTC(a, mes - 1, d));
   if (f.getUTCFullYear() !== a || f.getUTCMonth() !== mes - 1 || f.getUTCDate() !== d) return null;
   return `${m[3]}-${m[2]}-${m[1]}`;
