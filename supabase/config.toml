@@ -424,3 +424,8 @@ enabled = true
 # formatted with uppercase keywords, indent 2, max width 180, trailing commas,
 # and column/key alignment. Set to "null" to emit raw, unformatted SQL.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
+
+# Proxy de setlist.fm: la sesión se comprueba dentro de la función (auth.getUser),
+# que funciona con las claves de firma nuevas de Supabase.
+[functions.setlistfm-proxy]
+verify_jwt = false
