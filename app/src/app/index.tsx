@@ -6,8 +6,8 @@ import { BotonFlotante } from '../components/BotonFlotante.tsx';
 import { FilaConcierto } from '../components/FilaConcierto.tsx';
 import { FilaFestival } from '../components/FilaFestival.tsx';
 import { Icono } from '../components/Iconos.tsx';
-import { Chip, Pantalla, Texto } from '../components/ui.tsx';
-import { CONCIERTOS, FESTIVALES, LINEAS_SIN_EMPAREJAR, PROXIMOS } from '../datos/ejemplo.ts';
+import { Boton, Chip, Pantalla, Texto } from '../components/ui.tsx';
+import { useHistoria } from '../state/Historia.tsx';
 import { anioDe, fechaCorta, tamanoTitulo } from '../lib/fechas.ts';
 import { historiaPorAnio } from '../lib/historia.ts';
 import { primerAnio as primerAnioDe, proximosOrdenados } from '../lib/pantallas.ts';
@@ -22,10 +22,14 @@ function contarEnAnio(filas: ReturnType<typeof historiaPorAnio>[number]['filas']
 export default function Inicio() {
   const router = useRouter();
   const [vista, setVista] = useState<Vista>('historia');
-  const historia = useMemo(() => historiaPorAnio(CONCIERTOS, FESTIVALES), []);
-  const proximos = useMemo(() => proximosOrdenados(PROXIMOS), []);
+  const { conciertos, festivales, proximos: proximosSinOrdenar, cargando, error, recargar } = useHistoria();
+  const historia = useMemo(() => historiaPorAnio(conciertos, festivales), [conciertos, festivales]);
+  const proximos = useMemo(() => proximosOrdenados(proximosSinOrdenar), [proximosSinOrdenar]);
   const siguiente = proximos[0];
   const primerAnio = primerAnioDe(historia);
+  const sinEmparejar = conciertos.filter((c) => c.emparejado === 'revisar').length;
+  const primeraCarga = cargando && conciertos.length === 0 && proximosSinOrdenar.length === 0;
+  const vacio = !cargando && !error && conciertos.length === 0 && proximosSinOrdenar.length === 0;
 
   return (
     <View style={{ flex: 1 }}>
@@ -34,7 +38,7 @@ export default function Inicio() {
           <View style={{ flex: 1 }}>
             <Text accessibilityRole="header" style={{ fontFamily: FUENTES.titulo, fontSize: 60, lineHeight: 54, color: COLORES.text, textTransform: 'uppercase' }}>Encore</Text>
             <View style={{ marginTop: 8 }}>
-              <Texto variante="etiqueta">{`${CONCIERTOS.length} conciertos${primerAnio ? ` · desde ${primerAnio}` : ''}`}</Texto>
+              <Texto variante="etiqueta">{primeraCarga ? 'Cargando…' : `${conciertos.length} ${conciertos.length === 1 ? 'concierto' : 'conciertos'}${primerAnio ? ` · desde ${primerAnio}` : ''}`}</Texto>
             </View>
           </View>
           <Pressable
@@ -49,17 +53,38 @@ export default function Inicio() {
 
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
           <Chip texto="Mi historia" activo={vista === 'historia'} onPress={() => setVista('historia')} />
-          <Chip texto={`Próximos · ${PROXIMOS.length}`} activo={vista === 'proximos'} onPress={() => setVista('proximos')} />
+          <Chip texto={`Próximos · ${proximosSinOrdenar.length}`} activo={vista === 'proximos'} onPress={() => setVista('proximos')} />
         </View>
 
-        {LINEAS_SIN_EMPAREJAR > 0 ? (
+        {error ? (
+          <View style={{ marginTop: 16, gap: 12 }}>
+            <View accessibilityLiveRegion="polite">
+              <Texto>{error}</Texto>
+            </View>
+            <Boton texto="Reintentar" tipo="principal" onPress={() => void recargar()} />
+          </View>
+        ) : null}
+
+        {primeraCarga ? (
+          <View style={{ marginTop: 24 }} accessibilityLiveRegion="polite">
+            <Texto variante="secundario">Cargando…</Texto>
+          </View>
+        ) : null}
+
+        {vacio ? (
+          <View style={{ marginTop: 24 }}>
+            <Texto variante="secundario">Aún no hay conciertos. Pulsa + para añadir el primero.</Texto>
+          </View>
+        ) : null}
+
+        {sinEmparejar > 0 ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${LINEAS_SIN_EMPAREJAR} líneas de tu nota sin emparejar. Revisar`}
+            accessibilityLabel={`${sinEmparejar} líneas de tu nota sin emparejar. Revisar`}
             onPress={() => router.push('/importar')}
             style={{ marginTop: 16, minHeight: 44, paddingVertical: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: COLORES.accent, borderRadius: MEDIDAS.radio, flexDirection: 'row', alignItems: 'center', gap: 12 }}
           >
-            <Text style={{ fontFamily: FUENTES.titulo, fontSize: 26, lineHeight: 28, color: COLORES.accent }}>{LINEAS_SIN_EMPAREJAR}</Text>
+            <Text style={{ fontFamily: FUENTES.titulo, fontSize: 26, lineHeight: 28, color: COLORES.accent }}>{sinEmparejar}</Text>
             <View style={{ flex: 1 }}>
               <Texto variante="cuerpo" tamano={14}>líneas de tu nota sin emparejar</Texto>
             </View>

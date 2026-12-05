@@ -8,10 +8,11 @@ import { Estrellas } from '../../components/Estrellas.tsx';
 import { FotoArtista } from '../../components/FotoArtista.tsx';
 import { Icono } from '../../components/Iconos.tsx';
 import { NoEncontrado } from '../../components/NoEncontrado.tsx';
-import { Pantalla, Texto } from '../../components/ui.tsx';
-import { buscarConcierto, buscarFestival, CONCIERTOS } from '../../datos/ejemplo.ts';
+import { Atribucion } from '../../components/Atribucion.tsx';
+import { Boton, Pantalla, Texto } from '../../components/ui.tsx';
 import type { Cancion } from '../../datos/tipos.ts';
 import { numeroEnHistoria } from '../../lib/historia.ts';
+import { useHistoria } from '../../state/Historia.tsx';
 import { COLORES, FUENTES, MEDIDAS } from '../../theme/tokens.ts';
 
 const COLORES_AVATAR = [COLORES.accent, COLORES.paper];
@@ -33,13 +34,42 @@ function FilaCancion({ n, cancion }: { n: number; cancion: Cancion }) {
 export default function FichaConcierto() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { conciertos, festivales, buscarConcierto, cargando, error, recargar } = useHistoria();
   const concierto = buscarConcierto(String(id));
-  const [favorito, setFavorito] = useState(concierto?.favorito ?? false);
+  // El favorito local solo existe una vez pulsado; mientras, manda el dato guardado.
+  const [favoritoLocal, setFavoritoLocal] = useState<boolean | null>(null);
+  const favorito = favoritoLocal ?? concierto?.favorito ?? false;
 
-  if (!concierto) return <NoEncontrado que="concierto" />;
+  if (!concierto) {
+    if (cargando) {
+      return (
+        <Pantalla>
+          <Cabecera />
+          <View style={{ marginTop: 24 }} accessibilityLiveRegion="polite">
+            <Texto variante="secundario">Cargando…</Texto>
+          </View>
+        </Pantalla>
+      );
+    }
+    if (error) {
+      return (
+        <Pantalla>
+          <Cabecera />
+          <View style={{ marginTop: 24, gap: 12 }}>
+            <View accessibilityLiveRegion="polite">
+              <Texto>{error}</Texto>
+            </View>
+            <Boton texto="Reintentar" tipo="principal" onPress={() => void recargar()} />
+          </View>
+        </Pantalla>
+      );
+    }
+    return <NoEncontrado que="concierto" />;
+  }
 
-  const festival = concierto.festivalId ? buscarFestival(concierto.festivalId) : undefined;
-  const numero = numeroEnHistoria(CONCIERTOS, concierto.id);
+  const festival = concierto.festivalId ? festivales.find((f) => f.id === concierto.festivalId) : undefined;
+  // Un próximo aún no está en la historia: lleva el número que le tocará.
+  const numero = numeroEnHistoria(conciertos, concierto.id) || conciertos.length + 1;
   const principales = concierto.setlist.filter((c) => !c.enEncore);
   const encore = concierto.setlist.filter((c) => c.enEncore);
   const total = concierto.setlist.length;
@@ -76,7 +106,7 @@ export default function FichaConcierto() {
           accessibilityRole="button"
           accessibilityLabel={favorito ? 'Quitar de favoritos' : 'Marcar como favorito'}
           accessibilityState={{ selected: favorito }}
-          onPress={() => setFavorito((f) => !f)}
+          onPress={() => setFavoritoLocal(!favorito)}
           style={{ width: 56, height: 56, borderRadius: MEDIDAS.radio, alignItems: 'center', justifyContent: 'center', backgroundColor: favorito ? COLORES.accent : 'transparent', borderWidth: favorito ? 0 : 2, borderColor: COLORES.line2 }}
         >
           <Icono nombre="corazon" tamano={26} color={favorito ? COLORES.onAccent : COLORES.muted} />
@@ -100,7 +130,12 @@ export default function FichaConcierto() {
         </Seccion>
       ) : null}
 
-      {total > 0 ? (
+      {total === 0 ? (
+        <Seccion titulo="Setlist">
+          <Texto variante="secundario">Sin setlist</Texto>
+          <Atribucion url={concierto.setlistfmUrl ?? null} />
+        </Seccion>
+      ) : (
         <Seccion titulo="Setlist" derecha={`${total} ${total === 1 ? 'canción' : 'canciones'}`}>
           {principales.map((c, i) => (
             <FilaCancion key={`p-${i}`} n={i + 1} cancion={c} />
@@ -114,9 +149,9 @@ export default function FichaConcierto() {
           {encore.map((c, i) => (
             <FilaCancion key={`e-${i}`} n={principales.length + i + 1} cancion={c} />
           ))}
-          <Text style={{ marginTop: 8, fontFamily: FUENTES.texto, fontSize: 12, color: COLORES.muted }}>Setlists de setlist.fm</Text>
+          <Atribucion url={concierto.setlistfmUrl ?? null} />
         </Seccion>
-      ) : null}
+      )}
     </Pantalla>
   );
 }

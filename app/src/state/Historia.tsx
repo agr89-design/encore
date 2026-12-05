@@ -12,6 +12,8 @@ type ValorHistoria = {
   cargando: boolean;
   error: string | null;
   recargar: () => Promise<void>;
+  /** Un concierto completo por id, de la historia o de los próximos (para la ficha). */
+  buscarConcierto: (id: string) => Concierto | undefined;
 };
 
 const Contexto = createContext<ValorHistoria | null>(null);
@@ -19,6 +21,7 @@ const Contexto = createContext<ValorHistoria | null>(null);
 export function HistoriaProvider({ children }: { children: ReactNode }) {
   const [conciertos, setConciertos] = useState<Concierto[]>([]);
   const [proximos, setProximos] = useState<Proximo[]>([]);
+  const [proximosCompletos, setProximosCompletos] = useState<Concierto[]>([]);
   const [festivales, setFestivales] = useState<Festival[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -31,6 +34,8 @@ export function HistoriaProvider({ children }: { children: ReactNode }) {
       const separado = separarPorFecha(datos.conciertos, hoyLocal());
       setConciertos(separado.historia);
       setProximos(separado.proximos);
+      const idsProximos = new Set(separado.proximos.map((p) => p.id));
+      setProximosCompletos(datos.conciertos.filter((c) => idsProximos.has(c.id)));
       setFestivales(datos.festivales);
       setError(null);
     } catch (e) {
@@ -44,10 +49,10 @@ export function HistoriaProvider({ children }: { children: ReactNode }) {
     void recargar();
   }, [recargar]);
 
-  const valor = useMemo<ValorHistoria>(
-    () => ({ conciertos, proximos, festivales, cargando, error, recargar }),
-    [conciertos, proximos, festivales, cargando, error, recargar],
-  );
+  const valor = useMemo<ValorHistoria>(() => {
+    const buscarConcierto = (id: string) => conciertos.find((c) => c.id === id) ?? proximosCompletos.find((c) => c.id === id);
+    return { conciertos, proximos, festivales, cargando, error, recargar, buscarConcierto };
+  }, [conciertos, proximos, proximosCompletos, festivales, cargando, error, recargar]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
 
