@@ -62,6 +62,40 @@ insert into resultado select 'A ve sus enlaces de concierto', count(*) from publ
 insert into resultado select 'A ve sus enlaces de festival', count(*) from public.festival_acompanantes;
 insert into resultado select 'A ve sus canciones', count(*) from public.canciones;
 
+-- Fotos de artistas: una con foto y otra «sin foto» (todo a nulo), de dos mbid distintos
+insert into public.fotos_artistas (artista_mbid, url, autor, licencia, licencia_url, pagina_url)
+  values ('11111111-1111-1111-1111-111111111111', 'https://thumb.wikimedia.org/x/500px-a.jpg', 'Autora', 'CC BY-SA 4.0',
+          'https://creativecommons.org/licenses/by-sa/4.0', 'https://commons.wikimedia.org/wiki/File:A.jpg');
+insert into public.fotos_artistas (artista_mbid)
+  values ('22222222-2222-2222-2222-222222222222');
+insert into resultado select 'A ve sus fotos de artistas', count(*) from public.fotos_artistas;
+
+-- Checks de fotos_artistas: URL ajena, URL con parámetros y foto sin licencia
+do $$
+begin
+  begin
+    insert into public.fotos_artistas (artista_mbid, url, licencia, pagina_url)
+      values ('33333333-3333-3333-3333-333333333333', 'https://example.com/a.jpg', 'CC BY 4.0', 'https://commons.wikimedia.org/wiki/File:B.jpg');
+    insert into resultado values ('A guarda una foto de otro servidor', 1);
+  exception when check_violation then
+    insert into resultado values ('A guarda una foto de otro servidor', 0);
+  end;
+  begin
+    insert into public.fotos_artistas (artista_mbid, url, licencia, pagina_url)
+      values ('44444444-4444-4444-4444-444444444444', 'https://upload.wikimedia.org/x/b.jpg?utm_source=x', 'CC BY 4.0', 'https://commons.wikimedia.org/wiki/File:B.jpg');
+    insert into resultado values ('A guarda una foto con parámetros en la URL', 1);
+  exception when check_violation then
+    insert into resultado values ('A guarda una foto con parámetros en la URL', 0);
+  end;
+  begin
+    insert into public.fotos_artistas (artista_mbid, url, pagina_url)
+      values ('55555555-5555-5555-5555-555555555555', 'https://upload.wikimedia.org/x/b.jpg', 'https://commons.wikimedia.org/wiki/File:B.jpg');
+    insert into resultado values ('A guarda una foto sin licencia', 1);
+  exception when check_violation then
+    insert into resultado values ('A guarda una foto sin licencia', 0);
+  end;
+end $$;
+
 -- Checks: valores fuera de rango los rechaza la base (antes de llegar al tope de conciertos)
 do $$
 begin
@@ -258,6 +292,7 @@ insert into resultado select 'B ve enlaces de festival de A', count(*) from publ
 insert into resultado select 'B ve canciones de A', count(*) from public.canciones;
 insert into resultado select 'B ve el concierto creado por A', count(*) from public.conciertos
   where id = current_setting('prueba.concierto_creado')::uuid;
+insert into resultado select 'B ve fotos de artistas de A', count(*) from public.fotos_artistas;
 
 -- Cambiar
 with cambiado as (
@@ -286,6 +321,11 @@ with cambiado as (
   update public.canciones set titulo = 'Cambiado' where user_id = '00000000-0000-0000-0000-00000000000a' returning 1
 )
 insert into resultado select 'B cambia canciones de A', count(*) from cambiado;
+with cambiado as (
+  update public.fotos_artistas set url = 'https://upload.wikimedia.org/x/cambiada.jpg'
+   where user_id = '00000000-0000-0000-0000-00000000000a' returning 1
+)
+insert into resultado select 'B cambia fotos de artistas de A', count(*) from cambiado;
 
 -- Borrar
 with borrado as (delete from public.festivales where user_id = '00000000-0000-0000-0000-00000000000a' returning 1)
@@ -345,6 +385,13 @@ begin
     insert into resultado values ('B crea canción a nombre de A', 1);
   exception when insufficient_privilege then
     insert into resultado values ('B crea canción a nombre de A', 0);
+  end;
+  begin
+    insert into public.fotos_artistas (user_id, artista_mbid)
+      values ('00000000-0000-0000-0000-00000000000a', '66666666-6666-6666-6666-666666666666');
+    insert into resultado values ('B crea foto de artista a nombre de A', 1);
+  exception when insufficient_privilege or check_violation then
+    insert into resultado values ('B crea foto de artista a nombre de A', 0);
   end;
 end $$;
 
@@ -491,6 +538,12 @@ begin
     insert into resultado values ('anon lee canciones', 0);
   end;
   begin
+    perform 1 from public.fotos_artistas;
+    insert into resultado values ('anon lee fotos_artistas', 1);
+  exception when insufficient_privilege then
+    insert into resultado values ('anon lee fotos_artistas', 0);
+  end;
+  begin
     perform public.crear_concierto('{"artista": "Anónimo", "fecha": "2025-01-01"}'::jsonb, null, null);
     insert into resultado values ('anon ejecuta crear_concierto', 1);
   exception when insufficient_privilege then
@@ -557,6 +610,16 @@ begin
   if (select valor from resultado where paso = 'A repite artista y fecha con un insert') is distinct from 0 then raise exception 'FALLO: un insert directo acepta el mismo artista el mismo día'; end if;
   if (select valor from resultado where paso = 'A pasa 31 acompañantes a crear_concierto') is distinct from 0 then raise exception 'FALLO: crear_concierto acepta más de 30 acompañantes'; end if;
   if (select valor from resultado where paso = 'A pasa 151 canciones a crear_concierto') is distinct from 0 then raise exception 'FALLO: crear_concierto acepta más de 150 canciones'; end if;
+
+  -- Fotos de artistas
+  if (select valor from resultado where paso = 'A ve sus fotos de artistas') is distinct from 2 then raise exception 'FALLO: A no ve sus fotos de artistas (con foto y sin foto)'; end if;
+  if (select valor from resultado where paso = 'A guarda una foto de otro servidor') is distinct from 0 then raise exception 'FALLO: se acepta una foto que no es de Wikimedia'; end if;
+  if (select valor from resultado where paso = 'A guarda una foto con parámetros en la URL') is distinct from 0 then raise exception 'FALLO: se acepta una URL de foto con parámetros'; end if;
+  if (select valor from resultado where paso = 'A guarda una foto sin licencia') is distinct from 0 then raise exception 'FALLO: se acepta una foto sin licencia'; end if;
+  if (select valor from resultado where paso = 'B ve fotos de artistas de A') is distinct from 0 then raise exception 'FALLO: B ve las fotos de artistas de A'; end if;
+  if (select valor from resultado where paso = 'B cambia fotos de artistas de A') is distinct from 0 then raise exception 'FALLO: B ha cambiado fotos de artistas de A'; end if;
+  if (select valor from resultado where paso = 'B crea foto de artista a nombre de A') is distinct from 0 then raise exception 'FALLO: B ha creado una foto de artista a nombre de A'; end if;
+  if (select valor from resultado where paso = 'anon lee fotos_artistas') is distinct from 0 then raise exception 'FALLO: anon puede leer fotos_artistas'; end if;
 
   -- Fecha aproximada
   if (select valor from resultado where paso = 'A apunta un concierto solo con el año') is distinct from 1 then raise exception 'FALLO: no se acepta un concierto solo con el año'; end if;
@@ -637,7 +700,7 @@ begin
   if (select valor from resultado where paso = 'Acompañantes tras borrar un concierto') is distinct from 2 then raise exception 'FALLO: borrar el concierto se lleva a las personas'; end if;
 
   -- Cada paso se ha apuntado una sola vez (ninguno se ha saltado)
-  if (select count(*) from resultado) is distinct from 83 or (select count(distinct paso) from resultado) is distinct from 83 then
+  if (select count(*) from resultado) is distinct from 91 or (select count(distinct paso) from resultado) is distinct from 91 then
     raise exception 'FALLO: faltan o sobran pasos en la prueba (% apuntados)', (select count(*) from resultado);
   end if;
 
