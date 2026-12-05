@@ -23,12 +23,12 @@ function contarEnAnio(filas: ReturnType<typeof historiaPorAnio>[number]['filas']
 export default function Inicio() {
   const router = useRouter();
   const [vista, setVista] = useState<Vista>('historia');
-  const { conciertos, festivales, proximos: proximosSinOrdenar, fotos, cargando, error, recargar } = useHistoria();
+  const { conciertos, festivales, proximos: proximosSinOrdenar, fotos, cargando, error, recargar, pendientes, sinEmparejar } = useHistoria();
   const historia = useMemo(() => historiaPorAnio(conciertos, festivales), [conciertos, festivales]);
   const proximos = useMemo(() => proximosOrdenados(proximosSinOrdenar), [proximosSinOrdenar]);
   const siguiente = proximos[0];
   const primerAnio = primerAnioDe(historia);
-  const sinEmparejar = conciertos.filter((c) => c.emparejado === 'revisar').length;
+  const porRevisar = pendientes.length + sinEmparejar.length;
   const primeraCarga = cargando && conciertos.length === 0 && proximosSinOrdenar.length === 0;
   const vacio = !cargando && !error && conciertos.length === 0 && proximosSinOrdenar.length === 0;
 
@@ -78,16 +78,16 @@ export default function Inicio() {
           </View>
         ) : null}
 
-        {sinEmparejar > 0 ? (
+        {porRevisar > 0 ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${sinEmparejar} líneas de tu nota sin emparejar. Revisar`}
-            onPress={() => router.push('/importar')}
+            accessibilityLabel={`${porRevisar} ${porRevisar === 1 ? 'línea' : 'líneas'} de tu nota por revisar. Revisar`}
+            onPress={() => router.push('/pendientes')}
             style={{ marginTop: 16, minHeight: 44, paddingVertical: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: COLORES.accent, borderRadius: MEDIDAS.radio, flexDirection: 'row', alignItems: 'center', gap: 12 }}
           >
-            <Text style={{ fontFamily: FUENTES.titulo, fontSize: 26, lineHeight: 28, color: COLORES.accent }}>{sinEmparejar}</Text>
+            <Text style={{ fontFamily: FUENTES.titulo, fontSize: 26, lineHeight: 28, color: COLORES.accent }}>{porRevisar}</Text>
             <View style={{ flex: 1 }}>
-              <Texto variante="cuerpo" tamano={14}>líneas de tu nota sin emparejar</Texto>
+              <Texto variante="cuerpo" tamano={14}>{`${porRevisar === 1 ? 'línea' : 'líneas'} de tu nota por revisar`}</Texto>
             </View>
             <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 13, letterSpacing: 1, color: COLORES.accent }}>REVISAR</Text>
           </Pressable>

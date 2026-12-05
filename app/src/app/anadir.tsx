@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, Text, TextInput, View } from 'react-native';
 import { Atribucion } from '../components/Atribucion.tsx';
@@ -8,8 +8,9 @@ import { Entrada } from '../components/Entrada.tsx';
 import { Boton, Pantalla, Texto, Titular } from '../components/ui.tsx';
 import { nuevoAMano, nuevoDesdeSetlist, type NuevoConcierto, type SetlistEncontrado } from '../lib/conciertos.ts';
 import { validarBusqueda, type Consulta } from '../lib/busqueda.ts';
-import { crearConcierto } from '../lib/datos.ts';
+import { crearConcierto, marcarPendiente } from '../lib/datos.ts';
 import { fechaAproximadaValida, fechaLarga, hoyLocal, leerFechaAproximada, textoFecha } from '../lib/fechas.ts';
+import { leerParamsAnadir, textoFormulario } from '../lib/pendientes.ts';
 import { buscarConcierto, ErrorSetlistfm } from '../lib/setlistfm.ts';
 import { useHistoria } from '../state/Historia.tsx';
 import { COLORES, FUENTES, MEDIDAS } from '../theme/tokens.ts';
@@ -136,8 +137,13 @@ function SetlistElegido({ s }: { s: SetlistEncontrado }) {
 export default function Anadir() {
   const router = useRouter();
   const { conciertos, recargar } = useHistoria();
-  const [vista, setVista] = useState<Vista>({ tipo: 'buscar' });
-  const [artista, setArtista] = useState('');
+  // Desde «Por revisar» llegan artista, fecha, precisión y la línea pendiente: se validan y,
+  // si hay algo útil, se abre directamente el formulario «a mano» relleno. Se leen una sola vez.
+  const crudos = useLocalSearchParams();
+  const [inicial] = useState(() => leerParamsAnadir(crudos));
+  const conDatos = inicial.artista !== undefined || inicial.fecha !== undefined || inicial.pendiente !== undefined;
+  const [vista, setVista] = useState<Vista>(conDatos ? { tipo: 'a_mano' } : { tipo: 'buscar' });
+  const [artista, setArtista] = useState(inicial.artista ?? '');
   const [fechaTexto, setFechaTexto] = useState('');
   const [anioTexto, setAnioTexto] = useState('');
   const [sala, setSala] = useState('');
@@ -155,7 +161,7 @@ export default function Anadir() {
   const [masCargando, setMasCargando] = useState(false);
   const masRef = useRef(false);
   const [consulta, setConsulta] = useState<Consulta | null>(null);
-  const [fechaManoTexto, setFechaManoTexto] = useState('');
+  const [fechaManoTexto, setFechaManoTexto] = useState(inicial.fecha ? textoFormulario(inicial.fecha.fecha, inicial.fecha.precision) : '');
 
   // Búsqueda: fecha exacta, ciudad y año (al menos uno; fecha y año no a la vez).
   const { consulta: consultaValida, errorArtista, errorFecha, errorCiudad, errorAnio, errorJuntos } = validarBusqueda({
@@ -221,6 +227,14 @@ export default function Anadir() {
     setErrorGuardar(null);
     try {
       const id = await crearConcierto(nuevo);
+      if (inicial.pendiente) {
+        // El concierto ya está guardado: si no se puede marcar la línea, sigue en «Por revisar» y ya está.
+        try {
+          await marcarPendiente(inicial.pendiente, 'resuelta');
+        } catch {
+          // sin bloquear la navegación
+        }
+      }
       await recargar();
       router.replace(`/concierto/${id}`);
     } catch (e) {
