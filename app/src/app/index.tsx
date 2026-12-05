@@ -22,7 +22,7 @@ function contarEnAnio(filas: ReturnType<typeof historiaPorAnio>[number]['filas']
 export default function Inicio() {
   const router = useRouter();
   const [vista, setVista] = useState<Vista>('historia');
-  const { conciertos, festivales, proximos: proximosSinOrdenar, cargando, error, recargar } = useHistoria();
+  const { conciertos, festivales, proximos: proximosSinOrdenar, fotos, cargando, error, recargar } = useHistoria();
   const historia = useMemo(() => historiaPorAnio(conciertos, festivales), [conciertos, festivales]);
   const proximos = useMemo(() => proximosOrdenados(proximosSinOrdenar), [proximosSinOrdenar]);
   const siguiente = proximos[0];
@@ -136,6 +136,16 @@ export default function Inicio() {
                 </View>
               </View>
             ))}
+
+        {vista === 'historia' && fotos.length > 0 ? (
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => router.push('/creditos')}
+            style={{ marginTop: 24, minHeight: MEDIDAS.tactil, justifyContent: 'center' }}
+          >
+            <Text style={{ fontFamily: FUENTES.texto, fontSize: 12, color: COLORES.muted, textDecorationLine: 'underline' }}>Fotos de Wikimedia Commons · Créditos</Text>
+          </Pressable>
+        ) : null}
       </Pantalla>
       <BotonFlotante accessibilityLabel="Añadir concierto o festival" onPress={() => router.push('/anadir')} />
     </View>

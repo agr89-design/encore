@@ -3,6 +3,7 @@ import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Seccion } from '../../components/bloques.tsx';
 import { Cabecera } from '../../components/Cabecera.tsx';
+import { CreditoFoto } from '../../components/CreditoFoto.tsx';
 import { Entrada } from '../../components/Entrada.tsx';
 import { Estrellas } from '../../components/Estrellas.tsx';
 import { FotoArtista } from '../../components/FotoArtista.tsx';
@@ -35,7 +36,7 @@ function FilaCancion({ n, cancion }: { n: number; cancion: Cancion }) {
 export default function FichaConcierto() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { conciertos, festivales, buscarConcierto, cargando, error, recargar } = useHistoria();
+  const { conciertos, festivales, buscarConcierto, fotoDe, cargando, error, recargar } = useHistoria();
   const concierto = buscarConcierto(String(id));
   // El favorito local solo existe una vez pulsado; mientras, manda el dato guardado.
   const [favoritoLocal, setFavoritoLocal] = useState<boolean | null>(null);
@@ -105,6 +106,7 @@ export default function FichaConcierto() {
     return <NoEncontrado que="concierto" />;
   }
 
+  const foto = fotoDe(concierto.artistaMbid);
   const festival = concierto.festivalId ? festivales.find((f) => f.id === concierto.festivalId) : undefined;
   // Un próximo aún no está en la historia: lleva el número que le tocará.
   const numero = numeroEnHistoria(conciertos, concierto.id) || conciertos.length + 1;
@@ -115,7 +117,8 @@ export default function FichaConcierto() {
   return (
     <Pantalla>
       <Cabecera />
-      <FotoArtista artista={concierto.artista} tamano="ancho" />
+      <FotoArtista artista={concierto.artista} tamano="ancho" foto={foto} />
+      {foto ? <CreditoFoto foto={foto} /> : null}
       <View style={{ marginTop: 8 }}>
         <Entrada artista={concierto.artista} fecha={concierto.fecha} fechaPrecision={concierto.fechaPrecision} sala={concierto.sala} ciudad={concierto.ciudad} numero={numero} />
       </View>

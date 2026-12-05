@@ -1,15 +1,27 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, Text, View } from 'react-native';
+import type { FotoLimpia } from '../lib/fotos.ts';
 import { iniciales } from '../lib/texto.ts';
 import { COLORES, FUENTES, MEDIDAS } from '../theme/tokens.ts';
 
-type Props = { artista: string; tamano: number | 'ancho'; uri?: string };
+type Props = { artista: string; tamano: number | 'ancho'; foto?: FotoLimpia };
 
-/** Foto del artista; sin `uri` (siempre, hasta la fase 3) es un hueco con sus iniciales. */
-export function FotoArtista({ artista, tamano, uri }: Props) {
+/** Foto del artista; sin `foto` (o si no carga) es un hueco con sus iniciales. */
+export function FotoArtista({ artista, tamano, foto }: Props) {
+  const [fallo, setFallo] = useState(false);
+  // Una foto nueva merece otro intento.
+  useEffect(() => setFallo(false), [foto?.url]);
   const medidas = tamano === 'ancho' ? { width: '100%' as const, height: 200 } : { width: tamano, height: tamano };
-  if (uri) {
-    return <Image source={{ uri }} accessibilityLabel={`Foto de ${artista}`} style={[medidas, { borderRadius: MEDIDAS.radio, backgroundColor: COLORES.surface }]} />;
+  if (foto && !fallo) {
+    return (
+      <Image
+        source={{ uri: foto.url }}
+        resizeMode="cover"
+        accessibilityLabel={`Foto de ${artista}`}
+        onError={() => setFallo(true)}
+        style={[medidas, { borderRadius: MEDIDAS.radio, backgroundColor: COLORES.surface }]}
+      />
+    );
   }
   const letras = iniciales(artista);
   const fuente = tamano === 'ancho' ? 72 : Math.round(tamano * 0.4);

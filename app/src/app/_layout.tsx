@@ -59,6 +59,7 @@ function Pila({ sesion }: { sesion: boolean }) {
         <Stack.Screen name="festival/[id]" />
         <Stack.Screen name="importar" />
         <Stack.Screen name="anadir" />
+        <Stack.Screen name="creditos" />
       </Stack.Protected>
       <Stack.Protected guard={!sesion}>
         <Stack.Screen name="acceso" />
