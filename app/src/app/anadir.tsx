@@ -147,6 +147,10 @@ export default function Anadir() {
   const [guardando, setGuardando] = useState(false);
   const guardandoRef = useRef(false);
   const [errorGuardar, setErrorGuardar] = useState<string | null>(null);
+  const [errorMas, setErrorMas] = useState<string | null>(null);
+  // Sube cada vez que la lista de resultados deja de ser la vista actual (nueva búsqueda,
+  // elegir uno, a mano, volver): una respuesta de «Ver más» tardía no debe pisar la vista.
+  const generacion = useRef(0);
 
   const [masCargando, setMasCargando] = useState(false);
   const masRef = useRef(false);
@@ -166,6 +170,8 @@ export default function Anadir() {
   async function buscar() {
     if (!consultaValida) return;
     const c = consultaValida;
+    generacion.current += 1;
+    setErrorMas(null);
     setConsulta(c);
     setVista({ tipo: 'resultados', estado: 'cargando', ...SIN_RESULTADOS });
     try {
@@ -181,10 +187,12 @@ export default function Anadir() {
     if (masRef.current || !consulta || actual.pagina >= PAGINA_MAXIMA) return;
     masRef.current = true;
     setMasCargando(true);
-    setErrorGuardar(null);
+    setErrorMas(null);
+    const miGeneracion = generacion.current;
     try {
       const pagina = actual.pagina + 1;
       const { setlists, total } = await buscarConcierto({ ...consulta, pagina });
+      if (generacion.current !== miGeneracion) return;
       const vistos = new Set(actual.setlists.map((x) => x.id));
       const nuevos = setlists.filter((x) => !vistos.has(x.id));
       const todos = [...actual.setlists, ...nuevos];
@@ -197,7 +205,9 @@ export default function Anadir() {
         hayMas: nuevos.length > 0 && total > todos.length && pagina < PAGINA_MAXIMA,
       });
     } catch (e) {
-      setErrorGuardar(e instanceof ErrorSetlistfm ? e.message : 'No se han podido traer más resultados.');
+      if (generacion.current === miGeneracion) {
+        setErrorMas(e instanceof ErrorSetlistfm ? e.message : 'No se han podido traer más resultados.');
+      }
     } finally {
       masRef.current = false;
       setMasCargando(false);
@@ -222,15 +232,20 @@ export default function Anadir() {
   }
 
   function volverABuscar() {
+    generacion.current += 1;
     setErrorGuardar(null);
+    setErrorMas(null);
     setVista({ tipo: 'buscar' });
   }
 
   function aMano() {
+    generacion.current += 1;
     setErrorGuardar(null);
+    setErrorMas(null);
     // Lo escrito en la búsqueda pasa al formulario (sin tocar los campos de la búsqueda):
     // si no había fecha, el año hace de fecha aproximada.
-    setFechaManoTexto(fechaTexto.trim() !== '' ? fechaTexto : anioTexto.trim());
+    // Solo si el campo está vacío: no pisa lo que ya se escribió a mano.
+    setFechaManoTexto((previa) => (previa.trim() !== '' ? previa : fechaTexto.trim() !== '' ? fechaTexto : anioTexto.trim()));
     setVista({ tipo: 'a_mano' });
   }
 
@@ -313,15 +328,20 @@ export default function Anadir() {
             <FilaResultado
               key={s.id}
               s={s}
-              onElegir={() => setVista({ tipo: 'elegido', setlist: s, previa: { setlists: vista.setlists, total: vista.total, pagina: vista.pagina, hayMas: vista.hayMas } })}
+              onElegir={() => {
+                generacion.current += 1;
+                setErrorGuardar(null);
+                setErrorMas(null);
+                setVista({ tipo: 'elegido', setlist: s, previa: { setlists: vista.setlists, total: vista.total, pagina: vista.pagina, hayMas: vista.hayMas } });
+              }}
             />
           ))}
           {vista.hayMas ? (
             <View style={{ marginTop: 16, gap: 8 }}>
-              {errorGuardar ? (
+              {errorMas ? (
                 <View accessibilityLiveRegion="polite">
                   <Texto variante="secundario" color={COLORES.accent}>
-                    {errorGuardar}
+                    {errorMas}
                   </Texto>
                 </View>
               ) : null}
@@ -356,7 +376,13 @@ export default function Anadir() {
         </View>
         {pie(nuevoDesdeSetlist(s, conQuien))}
         <View style={{ marginTop: 8, alignItems: 'flex-start' }}>
-          <Enlace texto="Elegir otro resultado" onPress={() => setVista({ tipo: 'resultados', estado: 'listo', ...vista.previa })} />
+          <Enlace
+            texto="Elegir otro resultado"
+            onPress={() => {
+              setErrorGuardar(null);
+              setVista({ tipo: 'resultados', estado: 'listo', ...vista.previa });
+            }}
+          />
         </View>
       </>
     );

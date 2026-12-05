@@ -185,7 +185,9 @@ export function separarPorFecha(
   return { historia, proximos };
 }
 
-export function mensajeAlGuardar(error: { code?: string } | null): string {
+export function mensajeAlGuardar(error: { code?: string; message?: string } | null): string {
   if (error?.code === '23505') return 'Ya tienes este concierto.';
+  // 22023 también se usa para otras entradas inválidas y topes: solo la fecha futura se traduce.
+  if (error?.code === '22023' && /futura/i.test(error.message ?? '')) return 'Una fecha aproximada no puede ser futura.';
   return 'No se ha podido guardar. Inténtalo otra vez.';
 }

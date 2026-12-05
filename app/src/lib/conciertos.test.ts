@@ -124,6 +124,15 @@ test('mensajeAlGuardar distingue duplicados', () => {
   assert.equal(mensajeAlGuardar(null), 'No se ha podido guardar. Inténtalo otra vez.');
 });
 
+test('mensajeAlGuardar traduce la fecha aproximada futura y deja el genérico en otros 22023', () => {
+  assert.equal(
+    mensajeAlGuardar({ code: '22023', message: 'Una fecha aproximada no puede ser futura.' }),
+    'Una fecha aproximada no puede ser futura.',
+  );
+  assert.equal(mensajeAlGuardar({ code: '22023', message: 'Demasiados conciertos' }), 'No se ha podido guardar. Inténtalo otra vez.');
+  assert.equal(mensajeAlGuardar({ code: '22023' }), 'No se ha podido guardar. Inténtalo otra vez.');
+});
+
 test('aSetlistsEncontrados descarta lo inválido', () => {
   const { id: _id, ...sinId } = setlist;
   assert.deepEqual(aSetlistsEncontrados([sinId, setlist, 5, null]), [setlist]);
