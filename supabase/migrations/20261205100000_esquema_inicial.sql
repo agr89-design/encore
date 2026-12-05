@@ -93,6 +93,10 @@ create table public.festivales (
 
 comment on table public.festivales is 'Festivales de cada usuario; contienen conciertos. RLS: solo el dueño.';
 
+-- Índices de claves foráneas: cada FK tiene un índice que empieza por sus columnas
+-- (borrados en cascada y aviso «unindexed foreign keys» de Supabase).
+create index festivales_user_idx on public.festivales (user_id);
+
 -- ── Conciertos ──
 
 create table public.conciertos (
@@ -109,6 +113,8 @@ create table public.conciertos (
   nota          text check (char_length(nota) <= 2000),
   festival_id   uuid,
   setlistfm_id  text check (setlistfm_id ~ '^[0-9a-f]{4,16}$'),
+  -- Id de MusicBrainz del artista, si setlist.fm lo empareja.
+  artista_mbid  text check (artista_mbid ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'),
   emparejado    text not null default 'no' check (emparejado in ('si', 'no', 'revisar')),
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now(),
@@ -120,8 +126,9 @@ create table public.conciertos (
 
 comment on table public.conciertos is 'Conciertos de cada usuario (vistos, próximos y no asistidos). RLS: solo el dueño.';
 
+-- También cubre la FK de user_id.
 create index conciertos_user_fecha_idx on public.conciertos (user_id, fecha desc);
-create index conciertos_festival_idx on public.conciertos (festival_id);
+create index conciertos_festival_idx on public.conciertos (festival_id, user_id);
 
 -- ── Acompañantes ──
 
@@ -129,15 +136,16 @@ create table public.acompanantes (
   id          uuid primary key default gen_random_uuid(),
   user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
   nombre      text not null check (char_length(nombre) <= 80 and btrim(nombre) <> ''),
+  -- Nombre sin mayúsculas ni espacios de los extremos; columna real para que el upsert pueda usarla.
+  nombre_clave text generated always as (lower(btrim(nombre))) stored,
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),
-  unique (id, user_id)
+  unique (id, user_id),
+  -- Una persona por nombre y cuenta. También cubre la FK de user_id.
+  unique (user_id, nombre_clave)
 );
 
 comment on table public.acompanantes is 'Personas con las que va cada usuario (solo nombre). RLS: solo el dueño.';
-
--- Una persona por nombre y cuenta, sin distinguir mayúsculas ni espacios de los extremos.
-create unique index acompanantes_nombre_idx on public.acompanantes (user_id, lower(btrim(nombre)));
 
 -- ── Enlaces concierto ↔ acompañante ──
 
@@ -152,7 +160,10 @@ create table public.concierto_acompanantes (
 
 comment on table public.concierto_acompanantes is 'Con quién fue cada usuario a cada concierto. RLS: solo el dueño.';
 
-create index concierto_acompanantes_acompanante_idx on public.concierto_acompanantes (acompanante_id);
+-- La clave primaria (concierto_id, acompanante_id) no cubre la FK (concierto_id, user_id).
+create index concierto_acompanantes_concierto_idx on public.concierto_acompanantes (concierto_id, user_id);
+create index concierto_acompanantes_acompanante_idx on public.concierto_acompanantes (acompanante_id, user_id);
+create index concierto_acompanantes_user_idx on public.concierto_acompanantes (user_id);
 
 -- ── Enlaces festival ↔ acompañante ──
 
@@ -167,8 +178,10 @@ create table public.festival_acompanantes (
 
 comment on table public.festival_acompanantes is 'Con quién fue cada usuario a cada festival. RLS: solo el dueño.';
 
--- Para la cascada al borrar una persona.
-create index festival_acompanantes_acompanante_idx on public.festival_acompanantes (acompanante_id);
+-- La clave primaria (festival_id, acompanante_id) no cubre la FK (festival_id, user_id).
+create index festival_acompanantes_festival_idx on public.festival_acompanantes (festival_id, user_id);
+create index festival_acompanantes_acompanante_idx on public.festival_acompanantes (acompanante_id, user_id);
+create index festival_acompanantes_user_idx on public.festival_acompanantes (user_id);
 
 -- ── Canciones (setlist) ──
 
@@ -188,6 +201,10 @@ create table public.canciones (
 );
 
 comment on table public.canciones is 'Setlist de cada concierto, en orden. RLS: solo el dueño.';
+
+-- La única (concierto_id, posicion) no cubre la FK (concierto_id, user_id).
+create index canciones_concierto_idx on public.canciones (concierto_id, user_id);
+create index canciones_user_idx on public.canciones (user_id);
 
 -- ── RLS, permisos y políticas (iguales en todas las tablas) ──
 

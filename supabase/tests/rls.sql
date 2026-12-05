@@ -1,8 +1,12 @@
 -- Prueba de RLS de Encore: una cuenta no puede ver, cambiar, borrar ni enlazar los datos de otra.
 --
+-- Es un script para el SQL Editor de Supabase, no una prueba pgTAP para `supabase test db`.
+--
 -- Cómo ejecutarla: pega este archivo en el SQL Editor del panel de Supabase y pulsa Run.
 -- Todo ocurre dentro de una transacción que termina en ROLLBACK: no deja nada en la base de datos.
--- Si algo falla, se detiene con un error «FALLO: …». Si todo va bien, termina con «RLS OK».
+-- Si todo va bien, el editor muestra «RLS OK» como resultado.
+-- Si algo falla, se detiene con un error «FALLO: …».
+-- Si se detiene a medias, recarga el editor: la transacción queda abortada y no se guarda nada.
 --
 -- Crea tres usuarios ficticios (A, B y C) solo durante la prueba y se hace pasar por cada uno
 -- con el mismo mecanismo que usa la API (rol authenticated + claims del JWT).
@@ -454,5 +458,8 @@ begin
 end $$;
 
 select paso, valor from resultado;
+
+-- Solo se llega aquí si la comprobación no ha fallado. Va lo último para que sea lo que muestra el editor.
+select 'RLS OK' as resultado;
 
 rollback;
