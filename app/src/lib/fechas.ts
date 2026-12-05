@@ -1,4 +1,4 @@
-import type { Fecha } from '../datos/tipos.ts';
+import type { Fecha, PrecisionFecha } from '../datos/tipos.ts';
 
 const MESES_CORTOS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
 const MESES_LARGOS = [
@@ -25,14 +25,26 @@ export function fechaCorta(f: Fecha): string {
   return `${dia} ${MESES_CORTOS[mes - 1]}`;
 }
 
-export function partesFechaCorta(f: Fecha): { dia: string; mes: string } {
+export function partesFechaCorta(f: Fecha, p: PrecisionFecha = 'dia'): { dia: string; mes: string } {
   const { mes, dia } = partes(f);
+  if (p === 'anio') return { dia: '—', mes: '' };
+  if (p === 'mes') return { dia: '—', mes: MESES_CORTOS[mes - 1] };
   return { dia: String(dia), mes: MESES_CORTOS[mes - 1] };
 }
 
-export function fechaLarga(f: Fecha): string {
+export function fechaLarga(f: Fecha, p: PrecisionFecha = 'dia'): string {
   const { anio, mes, dia } = partes(f);
+  if (p === 'anio') return String(anio);
+  if (p === 'mes') return `${MESES_LARGOS[mes - 1]} de ${anio}`;
   return `${dia} de ${MESES_LARGOS[mes - 1]} de ${anio}`;
+}
+
+/** Fecha en mayúsculas con año: `28 ABR 2023`, `ABR 2023` o `2023`. */
+export function textoFecha(f: Fecha, p: PrecisionFecha = 'dia'): string {
+  const { anio, mes, dia } = partes(f);
+  if (p === 'anio') return String(anio);
+  if (p === 'mes') return `${MESES_CORTOS[mes - 1]} ${anio}`;
+  return `${dia} ${MESES_CORTOS[mes - 1]} ${anio}`;
 }
 
 function aTexto(ms: number): Fecha {
@@ -92,4 +104,33 @@ export function hoyLocal(ahora: Date = new Date()): Fecha {
 
 export function esProximo(f: Fecha, hoy: Fecha): boolean {
   return f >= hoy;
+}
+
+/** Año de 4 cifras entre 1950 y 2100; null si no. */
+export function leerAnio(texto: string): number | null {
+  const t = texto.trim();
+  if (!/^\d{4}$/.test(t)) return null;
+  const n = Number(t);
+  return n >= 1950 && n <= 2100 ? n : null;
+}
+
+/** Como `leerFecha`, y además `M/AAAA`, `MM/AAAA`, `MM-AAAA` y `AAAA` (primer día del mes o del año). */
+export function leerFechaAproximada(texto: string): { fecha: Fecha; precision: PrecisionFecha } | null {
+  const exacta = leerFecha(texto);
+  if (exacta) return { fecha: exacta, precision: 'dia' };
+  const t = texto.trim();
+  const m = /^(\d{1,2})[/-](\d{4})$/.exec(t);
+  if (m) {
+    const mes = Number(m[1]);
+    const anio = Number(m[2]);
+    if (mes < 1 || mes > 12 || anio < 1950 || anio > 2100) return null;
+    return { fecha: `${anio}-${String(mes).padStart(2, '0')}-01`, precision: 'mes' };
+  }
+  const anio = leerAnio(t);
+  return anio === null ? null : { fecha: `${anio}-01-01`, precision: 'anio' };
+}
+
+/** Un concierto de día exacto puede ser futuro (es un próximo); uno aproximado, no. */
+export function fechaAproximadaValida(f: Fecha, p: PrecisionFecha, hoy: Fecha): boolean {
+  return p === 'dia' || f <= hoy;
 }

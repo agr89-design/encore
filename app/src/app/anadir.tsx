@@ -8,7 +8,7 @@ import { Entrada } from '../components/Entrada.tsx';
 import { Boton, Pantalla, Texto, Titular } from '../components/ui.tsx';
 import { nuevoAMano, nuevoDesdeSetlist, type NuevoConcierto, type SetlistEncontrado } from '../lib/conciertos.ts';
 import { crearConcierto } from '../lib/datos.ts';
-import { fechaCorta, leerFecha } from '../lib/fechas.ts';
+import { fechaAproximadaValida, fechaLarga, hoyLocal, leerAnio, leerFecha, leerFechaAproximada, textoFecha } from '../lib/fechas.ts';
 import { buscarConcierto, ErrorSetlistfm } from '../lib/setlistfm.ts';
 import { useHistoria } from '../state/Historia.tsx';
 import { COLORES, FUENTES, MEDIDAS } from '../theme/tokens.ts';
@@ -25,11 +25,20 @@ const CAMPO = {
   fontSize: 16,
 } as const;
 
+const PAGINA_MAXIMA = 10; // el proxy no admite más páginas
+
+type Consulta = { artista: string; fecha?: string; ciudad?: string; anio?: number };
+
+/** Lo ya traído de setlist.fm para una búsqueda: lo que se muestra y por dónde va. */
+type Resultados = { setlists: SetlistEncontrado[]; total: number; pagina: number; hayMas: boolean };
+
 type Vista =
   | { tipo: 'buscar' }
-  | { tipo: 'resultados'; estado: 'cargando' | 'error' | 'listo'; setlists: SetlistEncontrado[]; mensaje?: string }
-  | { tipo: 'elegido'; setlist: SetlistEncontrado; lista: SetlistEncontrado[] }
+  | ({ tipo: 'resultados'; estado: 'cargando' | 'error' | 'listo'; mensaje?: string } & Resultados)
+  | { tipo: 'elegido'; setlist: SetlistEncontrado; previa: Resultados }
   | { tipo: 'a_mano' };
+
+const SIN_RESULTADOS: Resultados = { setlists: [], total: 0, pagina: 1, hayMas: false };
 
 const textoEtiqueta = { fontFamily: FUENTES.textoMedio, fontSize: 12, letterSpacing: 2, textTransform: 'uppercase', color: COLORES.muted } as const;
 
@@ -40,6 +49,16 @@ function Campo({ id, etiqueta, ...props }: { id: string; etiqueta: string } & Re
         {etiqueta}
       </Text>
       <TextInput accessibilityLabelledBy={id} placeholderTextColor={COLORES.muted} style={CAMPO} {...props} />
+    </View>
+  );
+}
+
+function Aviso({ texto }: { texto: string }) {
+  return (
+    <View style={{ marginTop: 6 }} accessibilityLiveRegion="polite">
+      <Texto variante="secundario" color={COLORES.accent}>
+        {texto}
+      </Texto>
     </View>
   );
 }
@@ -60,12 +79,12 @@ function FilaResultado({ s, onElegir }: { s: SetlistEncontrado; onElegir: () => 
     <View style={{ borderBottomWidth: 1, borderBottomColor: COLORES.line }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${s.artista.nombre}, ${fechaCorta(s.fecha)} ${s.fecha.slice(0, 4)}${lugar ? `, ${lugar}` : ''}, ${canciones}`}
+        accessibilityLabel={`${s.artista.nombre}, ${textoFecha(s.fecha)}${lugar ? `, ${lugar}` : ''}, ${canciones}`}
         onPress={onElegir}
         style={{ minHeight: MEDIDAS.tactil, paddingVertical: 14, gap: 2 }}
       >
         <Text style={{ fontFamily: FUENTES.tituloMedio, fontSize: 26, lineHeight: 28, color: COLORES.text, textTransform: 'uppercase' }}>{s.artista.nombre}</Text>
-        <Text style={{ fontFamily: FUENTES.textoMedio, fontSize: 14, color: COLORES.text }}>{`${fechaCorta(s.fecha)} ${s.fecha.slice(0, 4)}`}</Text>
+        <Text style={{ fontFamily: FUENTES.textoMedio, fontSize: 14, color: COLORES.text }}>{textoFecha(s.fecha)}</Text>
         {lugar ? <Texto variante="secundario">{lugar}</Texto> : null}
         <Texto variante="secundario">{canciones}</Texto>
       </Pressable>
@@ -121,6 +140,7 @@ export default function Anadir() {
   const [vista, setVista] = useState<Vista>({ tipo: 'buscar' });
   const [artista, setArtista] = useState('');
   const [fechaTexto, setFechaTexto] = useState('');
+  const [anioTexto, setAnioTexto] = useState('');
   const [sala, setSala] = useState('');
   const [ciudad, setCiudad] = useState('');
   const [pais, setPais] = useState('');
@@ -129,18 +149,64 @@ export default function Anadir() {
   const guardandoRef = useRef(false);
   const [errorGuardar, setErrorGuardar] = useState<string | null>(null);
 
+  const [masCargando, setMasCargando] = useState(false);
+  const masRef = useRef(false);
+  const [consulta, setConsulta] = useState<Consulta | null>(null);
+
+  // Búsqueda: fecha exacta, ciudad y año (al menos uno; fecha y año no a la vez).
   const fecha = leerFecha(fechaTexto);
+  const anio = leerAnio(anioTexto);
+  const ciudadBuscar = ciudad.trim();
+  const ciudadValida = ciudadBuscar.length >= 2;
   const artistaValido = artista.trim().length >= 2;
+  const errorFecha = fechaTexto.trim() !== '' && !fecha ? 'Fecha no válida. Usa DD/MM/AAAA.' : null;
+  const errorAnio = anioTexto.trim() !== '' && anio === null ? 'Año no válido (entre 1950 y 2100).' : null;
+  const errorCiudad = ciudadBuscar.length === 1 ? 'La ciudad necesita al menos 2 letras.' : null;
+  const errorJuntos = fecha && anio !== null ? 'Pon la fecha o el año, no los dos.' : null;
+  const puedeBuscar =
+    artistaValido && (fecha !== null || anio !== null || ciudadValida) && !errorFecha && !errorAnio && !errorCiudad && !errorJuntos;
 
   async function buscar() {
-    if (!fecha || !artistaValido) return;
-    setVista({ tipo: 'resultados', estado: 'cargando', setlists: [] });
+    if (!puedeBuscar) return;
+    const c: Consulta = { artista: artista.trim() };
+    if (fecha) c.fecha = fecha;
+    if (ciudadValida) c.ciudad = ciudadBuscar;
+    if (anio !== null) c.anio = anio;
+    setConsulta(c);
+    setVista({ tipo: 'resultados', estado: 'cargando', ...SIN_RESULTADOS });
     try {
-      const { setlists } = await buscarConcierto({ artista: artista.trim(), fecha });
-      setVista({ tipo: 'resultados', estado: 'listo', setlists });
+      const { setlists, total } = await buscarConcierto(c);
+      setVista({ tipo: 'resultados', estado: 'listo', setlists, total, pagina: 1, hayMas: total > setlists.length && setlists.length > 0 });
     } catch (e) {
       const mensaje = e instanceof ErrorSetlistfm ? e.message : 'No se ha podido consultar setlist.fm.';
-      setVista({ tipo: 'resultados', estado: 'error', setlists: [], mensaje });
+      setVista({ tipo: 'resultados', estado: 'error', ...SIN_RESULTADOS, mensaje });
+    }
+  }
+
+  async function verMas(actual: Resultados) {
+    if (masRef.current || !consulta || actual.pagina >= PAGINA_MAXIMA) return;
+    masRef.current = true;
+    setMasCargando(true);
+    setErrorGuardar(null);
+    try {
+      const pagina = actual.pagina + 1;
+      const { setlists, total } = await buscarConcierto({ ...consulta, pagina });
+      const vistos = new Set(actual.setlists.map((x) => x.id));
+      const nuevos = setlists.filter((x) => !vistos.has(x.id));
+      const todos = [...actual.setlists, ...nuevos];
+      setVista({
+        tipo: 'resultados',
+        estado: 'listo',
+        setlists: todos,
+        total,
+        pagina,
+        hayMas: nuevos.length > 0 && total > todos.length && pagina < PAGINA_MAXIMA,
+      });
+    } catch (e) {
+      setErrorGuardar(e instanceof ErrorSetlistfm ? e.message : 'No se han podido traer más resultados.');
+    } finally {
+      masRef.current = false;
+      setMasCargando(false);
     }
   }
 
@@ -168,6 +234,8 @@ export default function Anadir() {
 
   function aMano() {
     setErrorGuardar(null);
+    // Lo escrito en la búsqueda pasa al formulario: si no había fecha, el año hace de fecha aproximada.
+    if (fechaTexto.trim() === '' && anio !== null) setFechaTexto(String(anio));
     setVista({ tipo: 'a_mano' });
   }
 
@@ -200,13 +268,17 @@ export default function Anadir() {
       <>
         <Campo id="etiqueta-artista" etiqueta="Artista" value={artista} onChangeText={setArtista} maxLength={100} autoCorrect={false} placeholder="Nombre del artista" />
         <Campo id="etiqueta-fecha" etiqueta="Fecha" value={fechaTexto} onChangeText={setFechaTexto} maxLength={10} keyboardType="numbers-and-punctuation" placeholder="DD/MM/AAAA" onSubmitEditing={() => void buscar()} />
-        {fechaTexto.trim() !== '' && !fecha ? (
-          <View style={{ marginTop: 6 }} accessibilityLiveRegion="polite">
-            <Texto variante="secundario">Fecha no válida</Texto>
-          </View>
-        ) : null}
+        {errorFecha ? <Aviso texto={errorFecha} /> : null}
+        <Campo id="etiqueta-ciudad-buscar" etiqueta="Ciudad" value={ciudad} onChangeText={setCiudad} maxLength={100} autoCorrect={false} placeholder="Madrid" onSubmitEditing={() => void buscar()} />
+        {errorCiudad ? <Aviso texto={errorCiudad} /> : null}
+        <Campo id="etiqueta-anio" etiqueta="Año" value={anioTexto} onChangeText={setAnioTexto} maxLength={4} keyboardType="number-pad" placeholder="AAAA" onSubmitEditing={() => void buscar()} />
+        {errorAnio ? <Aviso texto={errorAnio} /> : null}
+        {errorJuntos ? <Aviso texto={errorJuntos} /> : null}
+        <View style={{ marginTop: 10 }}>
+          <Texto variante="secundario" color={COLORES.muted}>Pon la fecha si la sabes; si no, la ciudad, el año o los dos</Texto>
+        </View>
         <View style={{ marginTop: 24 }}>
-          <Boton texto="Buscar" tipo="principal" desactivado={!fecha || !artistaValido} onPress={() => void buscar()} />
+          <Boton texto="Buscar" tipo="principal" desactivado={!puedeBuscar} onPress={() => void buscar()} />
         </View>
         <View style={{ marginTop: 8, alignItems: 'flex-start' }}>
           <Enlace texto="Añadir a mano" onPress={aMano} />
@@ -242,8 +314,30 @@ export default function Anadir() {
       contenido = (
         <View style={{ marginTop: 8 }}>
           {vista.setlists.map((s) => (
-            <FilaResultado key={s.id} s={s} onElegir={() => setVista({ tipo: 'elegido', setlist: s, lista: vista.setlists })} />
+            <FilaResultado
+              key={s.id}
+              s={s}
+              onElegir={() => setVista({ tipo: 'elegido', setlist: s, previa: { setlists: vista.setlists, total: vista.total, pagina: vista.pagina, hayMas: vista.hayMas } })}
+            />
           ))}
+          {vista.hayMas ? (
+            <View style={{ marginTop: 16, gap: 8 }}>
+              {errorGuardar ? (
+                <View accessibilityLiveRegion="polite">
+                  <Texto variante="secundario" color={COLORES.accent}>
+                    {errorGuardar}
+                  </Texto>
+                </View>
+              ) : null}
+              {masCargando ? (
+                <View style={{ height: MEDIDAS.botonAlto, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel="Buscando">
+                  <ActivityIndicator color={COLORES.accent} />
+                </View>
+              ) : (
+                <Boton texto="Ver más" tipo="secundario" onPress={() => void verMas(vista)} />
+              )}
+            </View>
+          ) : null}
           <Atribucion url={null} />
           <View style={{ marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
             <Enlace texto="Ninguno es el mío: añadir a mano" onPress={aMano} />
@@ -266,20 +360,33 @@ export default function Anadir() {
         </View>
         {pie(nuevoDesdeSetlist(s, conQuien))}
         <View style={{ marginTop: 8, alignItems: 'flex-start' }}>
-          <Enlace texto="Elegir otro resultado" onPress={() => setVista({ tipo: 'resultados', estado: 'listo', setlists: vista.lista })} />
+          <Enlace texto="Elegir otro resultado" onPress={() => setVista({ tipo: 'resultados', estado: 'listo', ...vista.previa })} />
         </View>
       </>
     );
   } else {
-    const fechaMano = leerFecha(fechaTexto);
-    const nuevo = fechaMano && artistaValido ? nuevoAMano({ artista, fecha: fechaMano, sala, ciudad, pais }, conQuien) : null;
+    const aprox = leerFechaAproximada(fechaTexto);
+    const futura = aprox !== null && !fechaAproximadaValida(aprox.fecha, aprox.precision, hoyLocal());
+    const errorFechaMano =
+      fechaTexto.trim() === ''
+        ? null
+        : !aprox
+          ? 'Fecha no válida. Usa DD/MM/AAAA, MM/AAAA o AAAA.'
+          : futura
+            ? 'Una fecha aproximada no puede ser futura.'
+            : null;
+    const nuevo =
+      aprox && !futura && artistaValido
+        ? nuevoAMano({ artista, fecha: aprox.fecha, fechaPrecision: aprox.precision, sala, ciudad, pais }, conQuien)
+        : null;
     contenido = (
       <>
         <Campo id="etiqueta-artista" etiqueta="Artista" value={artista} onChangeText={setArtista} maxLength={200} autoCorrect={false} />
-        <Campo id="etiqueta-fecha" etiqueta="Fecha" value={fechaTexto} onChangeText={setFechaTexto} maxLength={10} keyboardType="numbers-and-punctuation" placeholder="DD/MM/AAAA" />
-        {fechaTexto.trim() !== '' && !fechaMano ? (
+        <Campo id="etiqueta-fecha" etiqueta="Fecha" value={fechaTexto} onChangeText={setFechaTexto} maxLength={10} keyboardType="numbers-and-punctuation" placeholder="DD/MM/AAAA, MM/AAAA o AAAA" />
+        {errorFechaMano ? <Aviso texto={errorFechaMano} /> : null}
+        {aprox && !futura ? (
           <View style={{ marginTop: 6 }} accessibilityLiveRegion="polite">
-            <Texto variante="secundario">Fecha no válida</Texto>
+            <Texto variante="secundario" color={COLORES.muted}>{`Se guardará como ${fechaLarga(aprox.fecha, aprox.precision)}`}</Texto>
           </View>
         ) : null}
         <Campo id="etiqueta-sala" etiqueta="Sala" value={sala} onChangeText={setSala} maxLength={200} />

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Text, View } from 'react-native';
-import type { Fecha } from '../datos/tipos.ts';
+import type { Fecha, PrecisionFecha } from '../datos/tipos.ts';
 import { partesFechaCorta } from '../lib/fechas.ts';
 import { COLORES, FUENTES } from '../theme/tokens.ts';
 import { Texto } from './ui.tsx';
@@ -79,8 +79,8 @@ export function FilaCifras({ cifras, columnas = 3 }: { cifras: Cifra[]; columnas
 }
 
 /** Columna naranja con el día y el mes, a la izquierda de las filas de historia y próximos. */
-export function ColumnaFecha({ fecha }: { fecha: Fecha }) {
-  const { dia, mes } = partesFechaCorta(fecha);
+export function ColumnaFecha({ fecha, precision = 'dia' }: { fecha: Fecha; precision?: PrecisionFecha }) {
+  const { dia, mes } = partesFechaCorta(fecha, precision);
   return (
     <View style={{ width: 54 }}>
       <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 13, lineHeight: 17, color: COLORES.accent }}>{dia}</Text>

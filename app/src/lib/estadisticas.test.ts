@@ -131,3 +131,14 @@ test('ranking desempata con orden español (ñ va tras n)', () => {
   const r = ranking(['Ñaco', 'Nz'], (x) => x, 5);
   assert.deepEqual(r.map((e) => e.nombre), ['Nz', 'Ñaco']);
 });
+
+test('porMes no cuenta los conciertos de precisión año', () => {
+  const c = [
+    concierto({ id: 'a', fecha: '2024-03-10' }),
+    concierto({ id: 'b', fecha: '2024-03-01', fechaPrecision: 'mes' }),
+    concierto({ id: 'c', fecha: '2024-01-01', fechaPrecision: 'anio' }),
+  ];
+  const r = resumenAnio(c, [], 2024);
+  assert.equal(r.total, 3);
+  assert.deepEqual(r.porMes, [0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+});

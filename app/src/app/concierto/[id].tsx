@@ -79,7 +79,7 @@ export default function FichaConcierto() {
       <Cabecera />
       <FotoArtista artista={concierto.artista} tamano="ancho" />
       <View style={{ marginTop: 8 }}>
-        <Entrada artista={concierto.artista} fecha={concierto.fecha} sala={concierto.sala} ciudad={concierto.ciudad} numero={numero} />
+        <Entrada artista={concierto.artista} fecha={concierto.fecha} fechaPrecision={concierto.fechaPrecision} sala={concierto.sala} ciudad={concierto.ciudad} numero={numero} />
       </View>
 
       {festival ? (

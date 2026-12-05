@@ -1,5 +1,7 @@
 export type Fecha = string; // 'YYYY-MM-DD'
 
+export type PrecisionFecha = 'dia' | 'mes' | 'anio';
+
 export type Valoracion = 1 | 2 | 3 | 4 | 5;
 
 export type Cancion = { titulo: string; enEncore?: boolean; favorita?: boolean };
@@ -8,6 +10,8 @@ export type Concierto = {
   id: string;
   artista: string;
   fecha: Fecha;
+  /** Ausente = día exacto; con 'mes' la fecha es el día 1 del mes y con 'anio' el 1 de enero. */
+  fechaPrecision?: 'mes' | 'anio';
   sala: string;
   ciudad: string;
   pais: string;

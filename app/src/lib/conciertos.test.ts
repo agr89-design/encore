@@ -130,3 +130,29 @@ test('aSetlistsEncontrados descarta lo inválido', () => {
   assert.deepEqual(aSetlistsEncontrados('x'), []);
   assert.deepEqual(aSetlistsEncontrados([{ ...setlist, fecha: '2026-13-40' }]), []);
 });
+
+test('nuevoAMano envía fecha_precision', () => {
+  const dia = nuevoAMano({ artista: 'Muse', fecha: '2023-04-28', sala: '', ciudad: '', pais: '' }, '');
+  assert.equal(dia.concierto.fecha_precision, 'dia');
+  const mes = nuevoAMano({ artista: 'Muse', fecha: '2023-04-01', fechaPrecision: 'mes', sala: '', ciudad: '', pais: '' }, '');
+  assert.equal(mes.concierto.fecha_precision, 'mes');
+  assert.equal(mes.concierto.fecha, '2023-04-01');
+});
+
+test('aConcierto pasa la precisión solo si no es día', () => {
+  assert.equal(aConcierto(fila({ fecha_precision: 'anio' })).fechaPrecision, 'anio');
+  assert.equal(aConcierto(fila({ fecha_precision: 'mes' })).fechaPrecision, 'mes');
+  assert.equal(aConcierto(fila({ fecha_precision: 'dia' })).fechaPrecision, undefined);
+  assert.equal(aConcierto(fila()).fechaPrecision, undefined);
+});
+
+test('separarPorFecha manda un aproximado de este año a la historia', () => {
+  const base = aConcierto(fila());
+  const cs = [
+    { ...base, id: 'anio', fecha: '2026-12-31', fechaPrecision: 'anio' as const },
+    { ...base, id: 'mes', fecha: '2026-12-05', fechaPrecision: 'mes' as const },
+  ];
+  const { historia, proximos } = separarPorFecha(cs, '2026-12-05');
+  assert.deepEqual(historia.map((c) => c.id), ['anio', 'mes']);
+  assert.deepEqual(proximos, []);
+});

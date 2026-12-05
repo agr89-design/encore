@@ -3,6 +3,10 @@ import { test } from 'node:test';
 import {
   anioDe,
   esProximo,
+  fechaAproximadaValida,
+  leerAnio,
+  leerFechaAproximada,
+  textoFecha,
   hoyLocal,
   leerFecha,
   diasEntre,
@@ -95,4 +99,53 @@ test('hoyLocal usa la fecha local, no la UTC', () => {
 test('esProximo incluye hoy', () => {
   assert.equal(esProximo('2026-12-05', '2026-12-05'), true);
   assert.equal(esProximo('2026-12-04', '2026-12-05'), false);
+});
+
+test('leerFechaAproximada admite día, mes y año', () => {
+  assert.deepEqual(leerFechaAproximada('28/04/2023'), { fecha: '2023-04-28', precision: 'dia' });
+  assert.deepEqual(leerFechaAproximada('4/2023'), { fecha: '2023-04-01', precision: 'mes' });
+  assert.deepEqual(leerFechaAproximada('04/2023'), { fecha: '2023-04-01', precision: 'mes' });
+  assert.deepEqual(leerFechaAproximada(' 04-2023 '), { fecha: '2023-04-01', precision: 'mes' });
+  assert.deepEqual(leerFechaAproximada('2023'), { fecha: '2023-01-01', precision: 'anio' });
+});
+
+test('leerFechaAproximada rechaza lo inválido', () => {
+  for (const t of ['29/02/2023', '13/2023', '0/2023', '1949', '2101', '12/1949', '23', '20233', 'abc', '', '4/23']) {
+    assert.equal(leerFechaAproximada(t), null, t);
+  }
+});
+
+test('leerAnio', () => {
+  assert.equal(leerAnio('2023'), 2023);
+  assert.equal(leerAnio(' 1950 '), 1950);
+  assert.equal(leerAnio('2100'), 2100);
+  assert.equal(leerAnio('1949'), null);
+  assert.equal(leerAnio('2101'), null);
+  assert.equal(leerAnio('23'), null);
+  assert.equal(leerAnio('20x3'), null);
+});
+
+test('textoFecha y fechaLarga según la precisión', () => {
+  assert.equal(textoFecha('2023-04-28'), '28 ABR 2023');
+  assert.equal(textoFecha('2023-04-28', 'dia'), '28 ABR 2023');
+  assert.equal(textoFecha('2023-04-01', 'mes'), 'ABR 2023');
+  assert.equal(textoFecha('2023-01-01', 'anio'), '2023');
+  assert.equal(fechaLarga('2023-04-28'), '28 de abril de 2023');
+  assert.equal(fechaLarga('2023-04-01', 'mes'), 'abril de 2023');
+  assert.equal(fechaLarga('2023-01-01', 'anio'), '2023');
+});
+
+test('partesFechaCorta con precisión', () => {
+  assert.deepEqual(partesFechaCorta('2023-04-01', 'mes'), { dia: '—', mes: 'ABR' });
+  assert.deepEqual(partesFechaCorta('2023-01-01', 'anio'), { dia: '—', mes: '' });
+  assert.deepEqual(partesFechaCorta('2023-04-28', 'dia'), { dia: '28', mes: 'ABR' });
+});
+
+test('fechaAproximadaValida: las aproximadas no pueden ser futuras', () => {
+  const hoy = '2026-12-05';
+  assert.equal(fechaAproximadaValida('2027-03-10', 'dia', hoy), true);
+  assert.equal(fechaAproximadaValida('2026-12-01', 'mes', hoy), true);
+  assert.equal(fechaAproximadaValida('2026-01-01', 'anio', hoy), true);
+  assert.equal(fechaAproximadaValida('2027-01-01', 'mes', hoy), false);
+  assert.equal(fechaAproximadaValida('2027-01-01', 'anio', hoy), false);
 });

@@ -1,6 +1,6 @@
 // Lógica pura de la capa de datos: validar lo que llega del proxy y pasar entre
 // el formato de la app y el de la base de datos. Sin red ni Supabase (se prueba con `npm test`).
-import type { Concierto, Fecha, Proximo, Valoracion } from '../datos/tipos.ts';
+import type { Concierto, Fecha, PrecisionFecha, Proximo, Valoracion } from '../datos/tipos.ts';
 import { leerAcompanantes } from './acompanantes.ts';
 
 // Misma forma que `SetlistLimpio` del proxy (supabase/functions/setlistfm-proxy/limpieza.ts);
@@ -63,6 +63,8 @@ export type NuevoConcierto = {
   concierto: {
     artista: string;
     fecha: Fecha;
+    /** Si falta, el servidor entiende día exacto. */
+    fecha_precision?: PrecisionFecha;
     sala: string | null;
     ciudad: string | null;
     pais: string | null;
@@ -94,13 +96,14 @@ export function nuevoDesdeSetlist(s: SetlistEncontrado, acompanantes: string): N
 const vacioANulo = (t: string): string | null => (t.trim() === '' ? null : t.trim());
 
 export function nuevoAMano(
-  d: { artista: string; fecha: Fecha; sala: string; ciudad: string; pais: string },
+  d: { artista: string; fecha: Fecha; fechaPrecision?: PrecisionFecha; sala: string; ciudad: string; pais: string },
   acompanantes: string,
 ): NuevoConcierto {
   return {
     concierto: {
       artista: d.artista.trim(),
       fecha: d.fecha,
+      fecha_precision: d.fechaPrecision ?? 'dia',
       sala: vacioANulo(d.sala),
       ciudad: vacioANulo(d.ciudad),
       pais: vacioANulo(d.pais),
@@ -117,6 +120,7 @@ export type FilaConciertoBD = {
   id: string;
   artista: string;
   fecha: string;
+  fecha_precision?: PrecisionFecha;
   sala: string | null;
   ciudad: string | null;
   pais: string | null;
@@ -136,6 +140,7 @@ export function aConcierto(f: FilaConciertoBD): Concierto & { noAsistido: boolea
     id: f.id,
     artista: f.artista,
     fecha: f.fecha,
+    fechaPrecision: f.fecha_precision === 'mes' || f.fecha_precision === 'anio' ? f.fecha_precision : undefined,
     sala: f.sala ?? '',
     ciudad: f.ciudad ?? '',
     pais: f.pais ?? '',
@@ -163,7 +168,7 @@ export function separarPorFecha(
   const proximos: Proximo[] = [];
   for (const { noAsistido, ...c } of cs) {
     if (noAsistido) continue;
-    if (c.fecha >= hoy) {
+    if (c.fechaPrecision === undefined && c.fecha >= hoy) {
       proximos.push({
         id: c.id,
         titulo: c.artista,

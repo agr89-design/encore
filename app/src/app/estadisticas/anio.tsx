@@ -9,7 +9,7 @@ import { Chip, Pantalla, Texto } from '../../components/ui.tsx';
 import { CONCIERTOS, FESTIVALES, HOY } from '../../datos/ejemplo.ts';
 import type { Concierto } from '../../datos/tipos.ts';
 import { resumenAnio } from '../../lib/estadisticas.ts';
-import { fechaCorta, tamanoTitulo, textoValoracion } from '../../lib/fechas.ts';
+import { fechaCorta, tamanoTitulo, textoFecha, textoValoracion } from '../../lib/fechas.ts';
 import { anioInicial, aniosConHistoria } from '../../lib/pantallas.ts';
 import { COLORES, FUENTES } from '../../theme/tokens.ts';
 
@@ -18,18 +18,20 @@ const MESES_LARGOS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Ju
 
 const ANIOS = aniosConHistoria(CONCIERTOS, HOY);
 
+const fechaDe = (c: Concierto) => (c.fechaPrecision ? textoFecha(c.fecha, c.fechaPrecision) : fechaCorta(c.fecha));
+
 function TarjetaConcierto({ etiqueta, concierto }: { etiqueta: string; concierto: Concierto }) {
   const router = useRouter();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${etiqueta}: ${concierto.artista}, ${fechaCorta(concierto.fecha)}`}
+      accessibilityLabel={`${etiqueta}: ${concierto.artista}, ${fechaDe(concierto)}`}
       onPress={() => router.push(`/concierto/${concierto.id}`)}
       style={{ flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderColor: COLORES.line2, padding: 12 }}
     >
       <Texto variante="etiqueta" tamano={10}>{etiqueta}</Texto>
       <Text numberOfLines={3} style={{ marginTop: 4, fontFamily: FUENTES.tituloMedio, fontSize: 24, lineHeight: 26, color: COLORES.text, textTransform: 'uppercase' }}>{concierto.artista}</Text>
-      <Text style={{ marginTop: 4, fontFamily: FUENTES.textoFuerte, fontSize: 13, color: COLORES.accent }}>{fechaCorta(concierto.fecha)}</Text>
+      <Text style={{ marginTop: 4, fontFamily: FUENTES.textoFuerte, fontSize: 13, color: COLORES.accent }}>{fechaDe(concierto)}</Text>
     </Pressable>
   );
 }

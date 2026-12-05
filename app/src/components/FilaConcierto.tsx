@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import type { Concierto } from '../datos/tipos.ts';
-import { estrellas, fechaCorta, tamanoTitulo, textoValoracion } from '../lib/fechas.ts';
+import { estrellas, tamanoTitulo, textoFecha, textoValoracion } from '../lib/fechas.ts';
 import { COLORES, FUENTES } from '../theme/tokens.ts';
 import { ColumnaFecha } from './bloques.tsx';
 import { FotoArtista } from './FotoArtista.tsx';
@@ -15,11 +15,11 @@ export function FilaConcierto({ concierto, onPress }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${concierto.artista}, ${fechaCorta(concierto.fecha)}, ${concierto.sala}, ${concierto.ciudad}. ${textoValoracion(concierto.valoracion)}${concierto.favorito ? ', favorito' : ''}`}
+      accessibilityLabel={`${concierto.artista}, ${textoFecha(concierto.fecha, concierto.fechaPrecision)}, ${concierto.sala}, ${concierto.ciudad}. ${textoValoracion(concierto.valoracion)}${concierto.favorito ? ', favorito' : ''}`}
       onPress={onPress}
       style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: COLORES.line }}
     >
-      <ColumnaFecha fecha={concierto.fecha} />
+      <ColumnaFecha fecha={concierto.fecha} precision={concierto.fechaPrecision} />
       <FotoArtista artista={concierto.artista} tamano={48} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ fontFamily: FUENTES.tituloMedio, fontSize: tam, lineHeight: Math.round(tam * 1.05), color: COLORES.text, textTransform: 'uppercase' }}>{concierto.artista}</Text>

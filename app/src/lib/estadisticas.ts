@@ -69,7 +69,7 @@ export function resumenAnio(
   for (const f of festivales) if ((f.inicio ? anioDe(f.inicio) : f.edicion) === anio) idsFestival.add(f.id);
 
   const porMes = new Array<number>(12).fill(0);
-  for (const c of delAnio) porMes[mesDe(c.fecha) - 1]++;
+  for (const c of delAnio) if (c.fechaPrecision !== 'anio') porMes[mesDe(c.fecha) - 1]++; // sin mes conocido no se cuenta
 
   let mejor: Concierto | undefined;
   for (const c of delAnio) {

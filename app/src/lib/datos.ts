@@ -15,7 +15,7 @@ type FilaFestivalBD = {
 };
 
 const COLUMNAS_CONCIERTO =
-  'id, artista, fecha, sala, ciudad, pais, estado, valoracion, nota, favorito, festival_id, emparejado, setlistfm_url, ' +
+  'id, artista, fecha, fecha_precision, sala, ciudad, pais, estado, valoracion, nota, favorito, festival_id, emparejado, setlistfm_url, ' +
   'canciones(posicion, titulo, en_encore, favorita), concierto_acompanantes(acompanantes(nombre))';
 const COLUMNAS_FESTIVAL = 'id, nombre, anio, inicio, fin, ciudad, valoracion, nota, festival_acompanantes(acompanantes(nombre))';
 
