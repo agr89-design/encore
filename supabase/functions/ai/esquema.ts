@@ -5,7 +5,7 @@
 // se filtra aquí; lo que no cumple el esquema se descarta.
 
 export const MODELO = 'claude-haiku-5-5';
-export const MAX_TOKENS = 4096;
+export const MAX_TOKENS = 8192;
 export const MAX_LINEAS_TANDA = 40;
 export const MAX_LARGO_LINEA = 300;
 

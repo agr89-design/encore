@@ -74,13 +74,17 @@ const Operacion = z
   .refine((b) => new Set(b.lineas.map((l) => l.n)).size === b.lineas.length);
 
 // ── Anthropic ───────────────────────────────────────────────
-const anthropic = new Anthropic({ apiKey: ANTHROPIC_API_KEY, maxRetries: 1, timeout: 25_000 });
+// Cliente perezoso: se crea en la primera petición, ya comprobada la configuración. Sin logs del SDK.
+let cliente: Anthropic | null = null;
+function anthropic(): Anthropic {
+  return (cliente ??= new Anthropic({ apiKey: ANTHROPIC_API_KEY, maxRetries: 1, timeout: 60_000, logLevel: 'off' }));
+}
 
 class IaNoDisponible extends Error {}
 
 /** Pide la interpretación a Haiku y devuelve el texto JSON de la respuesta (o lanza IaNoDisponible). */
 async function interpretar(lineas: z.infer<typeof Linea>[]): Promise<string> {
-  const respuestaIa = await anthropic.messages.create({
+  const respuestaIa = await anthropic().messages.create({
     model: MODELO,
     max_tokens: MAX_TOKENS,
     thinking: { type: 'disabled' },
