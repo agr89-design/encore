@@ -6,7 +6,7 @@
 // - Limita las peticiones por usuario (consumir_limite) y restringe CORS a orígenes permitidos.
 // - Solo devuelve los campos que usa la app, ya limpios (limpieza.ts).
 //
-// Operaciones (fase 3): buscar_concierto (artista + fecha) y buscar_festival (nombre + año).
+// Operaciones (fase 3): buscar_concierto (artista + fecha, ciudad o año; paginada) y buscar_festival (nombre + año).
 
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import { z } from 'npm:zod@4.6.7';
@@ -65,8 +65,19 @@ const Nombre = z.string().trim().min(2).max(100);
 const Anio = z.number().int().min(1950).max(2100);
 
 const Operacion = z.discriminatedUnion('op', [
-  // Un concierto concreto: artista y día.
-  z.object({ op: z.literal('buscar_concierto'), artista: Nombre, fecha: Fecha }).strict(),
+  // Conciertos de un artista: por día, por ciudad o por año (al menos uno; día y año no van juntos).
+  z
+    .object({
+      op: z.literal('buscar_concierto'),
+      artista: Nombre,
+      fecha: Fecha.optional(),
+      ciudad: Nombre.optional(),
+      anio: Anio.optional(),
+      pagina: z.number().int().min(1).max(10).default(1),
+    })
+    .strict()
+    .refine((b) => b.fecha !== undefined || b.ciudad !== undefined || b.anio !== undefined)
+    .refine((b) => b.fecha === undefined || b.anio === undefined),
   // Un festival: por recinto (venueName) y, si no hay nada, por gira (tourName).
   z
     .object({
@@ -101,8 +112,13 @@ async function buscarSetlists(params: Record<string, string>): Promise<BusquedaL
 
 async function ejecutar(op: OperacionT): Promise<BusquedaLimpia> {
   switch (op.op) {
-    case 'buscar_concierto':
-      return await buscarSetlists({ artistName: op.artista, date: aFechaSetlistfm(op.fecha), p: '1' });
+    case 'buscar_concierto': {
+      const params: Record<string, string> = { artistName: op.artista, p: String(op.pagina) };
+      if (op.fecha !== undefined) params.date = aFechaSetlistfm(op.fecha);
+      if (op.ciudad !== undefined) params.cityName = op.ciudad;
+      if (op.anio !== undefined) params.year = String(op.anio);
+      return await buscarSetlists(params);
+    }
     case 'buscar_festival': {
       const comun = { year: String(op.anio), p: String(op.pagina) };
       const porRecinto = await buscarSetlists({ ...comun, venueName: op.nombre });

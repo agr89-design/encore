@@ -28,8 +28,20 @@ async function llamar(cuerpo: Record<string, unknown>): Promise<{ setlists: Setl
   };
 }
 
-export async function buscarConcierto(artista: string, fecha: Fecha): Promise<SetlistEncontrado[]> {
-  return (await llamar({ op: 'buscar_concierto', artista, fecha })).setlists;
+export async function buscarConcierto(b: {
+  artista: string;
+  fecha?: Fecha;
+  ciudad?: string;
+  anio?: number;
+  pagina?: number;
+}): Promise<{ setlists: SetlistEncontrado[]; total: number }> {
+  // Solo los campos presentes: el esquema del proxy es estricto.
+  const cuerpo: Record<string, unknown> = { op: 'buscar_concierto', artista: b.artista };
+  if (b.fecha !== undefined) cuerpo.fecha = b.fecha;
+  if (b.ciudad !== undefined) cuerpo.ciudad = b.ciudad;
+  if (b.anio !== undefined) cuerpo.anio = b.anio;
+  if (b.pagina !== undefined) cuerpo.pagina = b.pagina;
+  return llamar(cuerpo);
 }
 
 export async function buscarFestival(

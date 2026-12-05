@@ -136,7 +136,7 @@ export default function Anadir() {
     if (!fecha || !artistaValido) return;
     setVista({ tipo: 'resultados', estado: 'cargando', setlists: [] });
     try {
-      const setlists = await buscarConcierto(artista.trim(), fecha);
+      const { setlists } = await buscarConcierto({ artista: artista.trim(), fecha });
       setVista({ tipo: 'resultados', estado: 'listo', setlists });
     } catch (e) {
       const mensaje = e instanceof ErrorSetlistfm ? e.message : 'No se ha podido consultar setlist.fm.';
