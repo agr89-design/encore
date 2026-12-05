@@ -5,6 +5,7 @@
 // - Caché por usuario en la tabla fotos_artistas (RLS): 90 días con foto, 30 días «sin foto».
 // - Peticiones a Wikimedia en serie, con User-Agent propio y gzip. Si algo falla (429, 5xx, tiempo),
 //   no se guarda nada y se responde con lo que ya había en caché e `incompleto: true`.
+// - Limita las peticiones por usuario con su propio uso (consumir_limite_de('fotos')).
 // - No hay secretos nuevos: solo SUPABASE_URL, SUPABASE_ANON_KEY y ALLOWED_ORIGINS.
 // - Solo devuelve los campos que usa la app, ya limpios (wikimedia.ts). Nunca HTML.
 
@@ -193,8 +194,8 @@ Deno.serve(async (req) => {
     if (!entrada.success) return respuesta({ error: 'petición no válida' }, 400, origen);
     const mbids = entrada.data.mbids;
 
-    // 3 · Límite de peticiones por usuario (30 por minuto, fijado en la función SQL)
-    const { data: dentro, error: errorLimite } = await supabase.rpc('consumir_limite');
+    // 3 · Límite de peticiones por usuario, propio de las fotos (uso 'fotos', fijado en la función SQL)
+    const { data: dentro, error: errorLimite } = await supabase.rpc('consumir_limite_de', { p_uso: 'fotos' });
     if (errorLimite) return respuesta({ error: 'error interno' }, 500, origen);
     if (dentro !== true) return respuesta({ error: 'demasiadas peticiones' }, 429, origen);
 

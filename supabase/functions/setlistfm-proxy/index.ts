@@ -3,7 +3,7 @@
 // - La clave de setlist.fm solo existe aquí, como secreto SETLISTFM_API_KEY. Nunca llega al cliente.
 // - Exige una sesión válida: el token del usuario se comprueba contra Supabase Auth.
 // - Solo permite operaciones de una lista blanca, con parámetros validados (zod, sin campos extra).
-// - Limita las peticiones por usuario (consumir_limite) y restringe CORS a orígenes permitidos.
+// - Limita las peticiones por usuario (consumir_limite_de: 'busquedas' o 'importar') y restringe CORS a orígenes permitidos.
 // - Solo devuelve los campos que usa la app, ya limpios (limpieza.ts).
 //
 // Operaciones (fase 3): buscar_concierto (artista + fecha, ciudad o año; paginada) y buscar_festival (nombre + año).
@@ -74,6 +74,8 @@ const Operacion = z.discriminatedUnion('op', [
       ciudad: Nombre.optional(),
       anio: Anio.optional(),
       pagina: z.number().int().min(1).max(10).default(1),
+      // Búsquedas de la importación: cuentan en su propio límite ('importar'), no en el de 'busquedas'.
+      para_importar: z.literal(true).optional(),
     })
     .strict()
     .refine((b) => b.fecha !== undefined || b.ciudad !== undefined || b.anio !== undefined)
@@ -163,8 +165,10 @@ Deno.serve(async (req) => {
     const op = Operacion.safeParse(json);
     if (!op.success) return respuesta({ error: 'operación no permitida' }, 400, origen);
 
-    // 3 · Límite de peticiones por usuario (30 por minuto, fijado en la función SQL)
-    const { data: dentro, error: errorLimite } = await supabase.rpc('consumir_limite');
+    // 3 · Límite de peticiones por usuario, propio de cada uso (fijado en la función SQL):
+    //     'importar' si la búsqueda viene de la importación, 'busquedas' en el resto.
+    const uso = op.data.op === 'buscar_concierto' && op.data.para_importar === true ? 'importar' : 'busquedas';
+    const { data: dentro, error: errorLimite } = await supabase.rpc('consumir_limite_de', { p_uso: uso });
     if (errorLimite) return respuesta({ error: 'error interno' }, 500, origen);
     if (dentro !== true) return respuesta({ error: 'demasiadas peticiones' }, 429, origen);
 

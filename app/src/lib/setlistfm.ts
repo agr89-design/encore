@@ -34,6 +34,7 @@ export async function buscarConcierto(b: {
   ciudad?: string;
   anio?: number;
   pagina?: number;
+  paraImportar?: boolean;
 }): Promise<{ setlists: SetlistEncontrado[]; total: number }> {
   // Solo los campos presentes: el esquema del proxy es estricto.
   const cuerpo: Record<string, unknown> = { op: 'buscar_concierto', artista: b.artista };
@@ -41,6 +42,7 @@ export async function buscarConcierto(b: {
   if (b.ciudad !== undefined) cuerpo.ciudad = b.ciudad;
   if (b.anio !== undefined) cuerpo.anio = b.anio;
   if (b.pagina !== undefined) cuerpo.pagina = b.pagina;
+  if (b.paraImportar === true) cuerpo.para_importar = true;
   return llamar(cuerpo);
 }
 
