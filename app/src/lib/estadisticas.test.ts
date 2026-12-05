@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Concierto, Festival } from '../datos/tipos.ts';
-import { conciertosPorAnio, racha, ranking, resumenAnio } from './estadisticas.ts';
+import { conciertosPorAnio, festivalFavorito, racha, ranking, resumenAnio } from './estadisticas.ts';
 
 function concierto(over: Partial<Concierto>): Concierto {
   return {
@@ -118,4 +118,11 @@ test('resumenAnio: año vacío', () => {
 test('resumenAnio: sin valoraciones no hay mejor', () => {
   const r = resumenAnio([concierto({ fecha: '2024-03-03' })], [], 2024);
   assert.equal(r.mejor, undefined);
+});
+
+test('festivalFavorito: más ediciones; empate, la más reciente', () => {
+  const f = (nombre: string, edicion: number): Festival => ({ id: `${nombre}${edicion}`, nombre, edicion, inicio: `${edicion}-07-01`, fin: `${edicion}-07-02`, ciudad: 'X', acompanantes: [] });
+  assert.deepEqual(festivalFavorito([f('A', 2020), f('B', 2021), f('B', 2022)]), { nombre: 'B', ediciones: 2 });
+  assert.deepEqual(festivalFavorito([f('A', 2025), f('B', 2021)]), { nombre: 'A', ediciones: 1 });
+  assert.equal(festivalFavorito([]), null);
 });

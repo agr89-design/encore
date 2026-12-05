@@ -23,6 +23,7 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: COLORES.bg } }}>
         <Stack.Screen name="index" options={{ animation: 'none' }} />
         <Stack.Screen name="estadisticas/index" options={{ animation: 'none' }} />
+        <Stack.Screen name="estadisticas/anio" options={{ animation: 'none' }} />
         <Stack.Screen name="perfil" options={{ animation: 'none' }} />
       </Stack>
     </SafeAreaProvider>

@@ -96,3 +96,17 @@ export function resumenAnio(
     primerasVeces,
   };
 }
+
+/** Festival con más ediciones; en empate, el de la edición más reciente. */
+export function festivalFavorito(festivales: Festival[]): { nombre: string; ediciones: number } | null {
+  const porNombre = new Map<string, { ediciones: number; ultima: number }>();
+  for (const f of festivales) {
+    const previo = porNombre.get(f.nombre);
+    porNombre.set(f.nombre, { ediciones: (previo?.ediciones ?? 0) + 1, ultima: Math.max(previo?.ultima ?? 0, f.edicion) });
+  }
+  let mejor: { nombre: string; ediciones: number; ultima: number } | null = null;
+  for (const [nombre, v] of porNombre) {
+    if (mejor === null || v.ediciones > mejor.ediciones || (v.ediciones === mejor.ediciones && v.ultima > mejor.ultima)) mejor = { nombre, ...v };
+  }
+  return mejor ? { nombre: mejor.nombre, ediciones: mejor.ediciones } : null;
+}
