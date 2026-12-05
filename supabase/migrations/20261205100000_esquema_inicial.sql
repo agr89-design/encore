@@ -78,7 +78,7 @@ revoke all on function public.tope_por_padre() from public, anon, authenticated;
 create table public.festivales (
   id          uuid primary key default gen_random_uuid(),
   user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  nombre      text not null check (char_length(btrim(nombre)) between 1 and 200),
+  nombre      text not null check (char_length(nombre) <= 200 and btrim(nombre) <> ''),
   ciudad      text check (char_length(ciudad) <= 120),
   inicio      date not null check (inicio between date '1950-01-01' and date '2100-12-31'),
   fin         date not null check (fin between date '1950-01-01' and date '2100-12-31'),
@@ -98,7 +98,7 @@ comment on table public.festivales is 'Festivales de cada usuario; contienen con
 create table public.conciertos (
   id            uuid primary key default gen_random_uuid(),
   user_id       uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  artista       text not null check (char_length(btrim(artista)) between 1 and 200),
+  artista       text not null check (char_length(artista) <= 200 and btrim(artista) <> ''),
   fecha         date not null check (fecha between date '1950-01-01' and date '2100-12-31'),
   sala          text check (char_length(sala) <= 200),
   ciudad        text check (char_length(ciudad) <= 120),
@@ -128,7 +128,7 @@ create index conciertos_festival_idx on public.conciertos (festival_id);
 create table public.acompanantes (
   id          uuid primary key default gen_random_uuid(),
   user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  nombre      text not null check (char_length(btrim(nombre)) between 1 and 80),
+  nombre      text not null check (char_length(nombre) <= 80 and btrim(nombre) <> ''),
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),
   unique (id, user_id)
@@ -167,6 +167,9 @@ create table public.festival_acompanantes (
 
 comment on table public.festival_acompanantes is 'Con quién fue cada usuario a cada festival. RLS: solo el dueño.';
 
+-- Para la cascada al borrar una persona.
+create index festival_acompanantes_acompanante_idx on public.festival_acompanantes (acompanante_id);
+
 -- ── Canciones (setlist) ──
 
 create table public.canciones (
@@ -174,7 +177,7 @@ create table public.canciones (
   user_id       uuid not null default auth.uid() references auth.users (id) on delete cascade,
   concierto_id  uuid not null,
   posicion      smallint not null check (posicion between 1 and 150),
-  titulo        text not null check (char_length(btrim(titulo)) between 1 and 300),
+  titulo        text not null check (char_length(titulo) <= 300 and btrim(titulo) <> ''),
   en_encore     boolean not null default false,
   favorita      boolean not null default false,
   created_at    timestamptz not null default now(),
