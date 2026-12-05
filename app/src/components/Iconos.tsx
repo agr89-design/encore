@@ -1,4 +1,5 @@
 import React from 'react';
+import { View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { COLORES } from '../theme/tokens.ts';
 
@@ -51,8 +52,11 @@ export function Icono({ nombre, tamano = 24, color = COLORES.text }: Props) {
       break;
   }
   return (
-    <Svg width={tamano} height={tamano} viewBox="0 0 24 24" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {contenido}
-    </Svg>
+    // Decorativo: lo oculto con aria-hidden en un View (en web, react-native-svg reenviaría props desconocidas al DOM).
+    <View aria-hidden>
+      <Svg width={tamano} height={tamano} viewBox="0 0 24 24">
+        {contenido}
+      </Svg>
+    </View>
   );
 }
