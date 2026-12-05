@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   anioDe,
+  esProximo,
+  hoyLocal,
+  leerFecha,
   diasEntre,
   estrellas,
   fechaCorta,
@@ -70,4 +73,26 @@ test('estrellas no pasa de 5 ni baja de 0', () => {
 test('textoValoracion con medias estrellas', () => {
   assert.equal(textoValoracion(4.5), '4,5 de 5');
   assert.equal(textoValoracion(4), '4 de 5');
+});
+
+test('leerFecha acepta D/M/AAAA, DD/MM/AAAA y DD-MM-AAAA con espacios', () => {
+  assert.equal(leerFecha('5/7/2024'), '2024-07-05');
+  assert.equal(leerFecha(' 05-07-2024 '), '2024-07-05');
+  assert.equal(leerFecha('05/07/2024'), '2024-07-05');
+});
+
+test('leerFecha devuelve null si la fecha no existe o el año está fuera de 1950–2100', () => {
+  assert.equal(leerFecha('31/02/2025'), null);
+  assert.equal(leerFecha('01/01/1949'), null);
+  assert.equal(leerFecha('01/01/2101'), null);
+  assert.equal(leerFecha('hoy'), null);
+});
+
+test('hoyLocal usa la fecha local, no la UTC', () => {
+  assert.equal(hoyLocal(new Date(2026, 11, 5, 0, 30)), '2026-12-05');
+});
+
+test('esProximo incluye hoy', () => {
+  assert.equal(esProximo('2026-12-05', '2026-12-05'), true);
+  assert.equal(esProximo('2026-12-04', '2026-12-05'), false);
 });

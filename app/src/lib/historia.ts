@@ -11,7 +11,7 @@ export function historiaPorAnio(
   festivales: Festival[],
 ): { anio: number; filas: FilaHistoria[] }[] {
   const idsFestival = new Set(festivales.map((f) => f.id));
-  const filas: { fecha: string; fila: FilaHistoria }[] = [];
+  const filas: { fecha: string; anio?: number; fila: FilaHistoria }[] = [];
 
   for (const c of conciertos) {
     // Un concierto de un festival desconocido no se pierde: sale suelto.
@@ -20,12 +20,13 @@ export function historiaPorAnio(
   }
   for (const f of festivales) {
     const suyos = conciertos.filter((c) => c.festivalId === f.id).sort(porFechaYId);
-    filas.push({ fecha: f.inicio, fila: { tipo: 'festival', festival: f, conciertos: suyos } });
+    // Sin días, el festival va al final de su año (clave vacía: lo último al ordenar de más nuevo a más viejo).
+    filas.push({ fecha: f.inicio ?? '', anio: f.inicio ? undefined : f.edicion, fila: { tipo: 'festival', festival: f, conciertos: suyos } });
   }
 
   const porAnio = new Map<number, { fecha: string; fila: FilaHistoria }[]>();
   for (const x of filas) {
-    const anio = anioDe(x.fecha);
+    const anio = x.anio ?? anioDe(x.fecha);
     const lista = porAnio.get(anio) ?? [];
     lista.push(x);
     porAnio.set(anio, lista);

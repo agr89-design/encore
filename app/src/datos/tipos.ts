@@ -12,6 +12,7 @@ export type Concierto = {
   ciudad: string;
   pais: string;
   setlist: Cancion[];
+  setlistfmUrl?: string;
   acompanantes: string[];
   valoracion?: Valoracion;
   nota?: string;
@@ -24,8 +25,8 @@ export type Festival = {
   id: string;
   nombre: string;
   edicion: number;
-  inicio: Fecha;
-  fin: Fecha;
+  inicio?: Fecha; // sin días confirmados: ni inicio ni fin
+  fin?: Fecha;
   ciudad: string;
   acompanantes: string[];
   valoracion?: Valoracion;

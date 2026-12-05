@@ -14,6 +14,7 @@ test('todo festivalId existe y la fecha cae dentro del festival', () => {
     if (!c.festivalId) continue;
     const f = FESTIVALES.find((x) => x.id === c.festivalId);
     assert.ok(f, `festival ${c.festivalId} de ${c.id}`);
+    assert.ok(f.inicio && f.fin, `festival ${f.id} sin días`);
     assert.ok(c.fecha >= f.inicio && c.fecha <= f.fin, `${c.id} fuera de ${f.id}`);
   }
 });

@@ -62,17 +62,20 @@ export default function PantallaFestival() {
   if (!festival) return <NoEncontrado que="festival" />;
 
   const vistos = CONCIERTOS.filter((c) => c.festivalId === festival.id).sort(porFechaYId);
-  const dias = diasEntre(festival.inicio, festival.fin);
-  const dia = dias[Math.min(diaActivo, dias.length - 1)];
-  const cartelDia = CARTEL_EJEMPLO[festival.id]?.[dias.indexOf(dia)] ?? CARTEL_GENERICO;
+  const dias = festival.inicio && festival.fin ? diasEntre(festival.inicio, festival.fin) : [];
+  const dia = dias[Math.min(diaActivo, dias.length - 1)] as string | undefined;
+  const cartelDia = dia === undefined ? [] : (CARTEL_EJEMPLO[festival.id]?.[dias.indexOf(dia)] ?? CARTEL_GENERICO);
   const vistosDia = vistos.filter((c) => c.fecha === dia).map((c) => c.artista);
   const cartel = [...vistosDia, ...cartelDia.filter((n) => !vistosDia.some((v) => v.toLowerCase() === n.toLowerCase()))];
   const clave = (nombre: string) => `${festival.id}|${dia}|${nombre}`;
   const marcada = (nombre: string) => cambios[clave(nombre)] ?? vistosDia.includes(nombre);
 
-  const { dia: d1, mes: m1 } = partesFechaCorta(festival.inicio);
-  const { dia: d2, mes: m2 } = partesFechaCorta(festival.fin);
-  const rango = festival.inicio === festival.fin ? `${d1} ${m1}` : m1 === m2 ? `${d1}–${d2} ${m1}` : `${d1} ${m1} – ${d2} ${m2}`;
+  let rango = 'Días por confirmar';
+  if (festival.inicio && festival.fin) {
+    const { dia: d1, mes: m1 } = partesFechaCorta(festival.inicio);
+    const { dia: d2, mes: m2 } = partesFechaCorta(festival.fin);
+    rango = festival.inicio === festival.fin ? `${d1} ${m1}` : m1 === m2 ? `${d1}–${d2} ${m1}` : `${d1} ${m1} – ${d2} ${m2}`;
+  }
   const tamFestival = tamanoTitulo(`${festival.nombre} ${festival.edicion}`, 68);
   const subtitulo = [rango, festival.ciudad.toUpperCase(), festival.acompanantes.length > 0 ? `CON ${festival.acompanantes.join(' Y ').toUpperCase()}` : null].filter(Boolean).join(' · ');
 

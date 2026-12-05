@@ -89,3 +89,14 @@ test('numeroEnHistoria: el más antiguo es 1 y el empate se ordena por id', () =
   assert.equal(numeroEnHistoria(cs, 'z'), 3);
   assert.equal(numeroEnHistoria(cs, 'no-existe'), 0);
 });
+
+test('un festival sin inicio va detrás de los conciertos de su año', () => {
+  const h = historiaPorAnio(
+    [concierto({ id: 'c1', fecha: '2025-01-10' })],
+    [festival({ id: 'f1', edicion: 2025, inicio: undefined, fin: undefined })],
+  );
+  assert.equal(h.length, 1);
+  assert.equal(h[0].anio, 2025);
+  assert.equal(h[0].filas[0].tipo, 'concierto');
+  assert.equal(h[0].filas[1].tipo, 'festival');
+});

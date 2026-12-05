@@ -6,6 +6,14 @@ import { COLORES, FUENTES } from '../theme/tokens.ts';
 import { ColumnaFecha } from './bloques.tsx';
 import { FotoArtista } from './FotoArtista.tsx';
 
+function ColumnaSinDias() {
+  return (
+    <View style={{ width: 44, alignItems: 'center' }}>
+      <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 11, letterSpacing: 1, color: COLORES.muted, textAlign: 'center' }}>SIN DÍAS</Text>
+    </View>
+  );
+}
+
 type Props = { festival: Festival; vistos: number; onPress?: () => void };
 
 export function FilaFestival({ festival, vistos, onPress }: Props) {
@@ -20,7 +28,7 @@ export function FilaFestival({ festival, vistos, onPress }: Props) {
       onPress={onPress}
       style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: COLORES.line }}
     >
-      <ColumnaFecha fecha={festival.inicio} />
+      {festival.inicio ? <ColumnaFecha fecha={festival.inicio} /> : <ColumnaSinDias />}
       {/* Hueco del logo del festival; hasta tenerlo, sus iniciales. */}
       <FotoArtista artista={festival.nombre} tamano={48} />
       <View style={{ flex: 1, minWidth: 0 }}>

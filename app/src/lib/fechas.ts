@@ -69,3 +69,27 @@ export function tamanoTitulo(texto: string, base: number): number {
   if (texto.length <= limite) return base;
   return Math.max(minimo, Math.round((base * limite) / texto.length));
 }
+
+/** Lee `D/M/AAAA`, `DD/MM/AAAA` o `DD-MM-AAAA`; null si no existe o el año no está entre 1950 y 2100. */
+export function leerFecha(texto: string): Fecha | null {
+  const m = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(texto.trim());
+  if (!m) return null;
+  const dia = Number(m[1]);
+  const mes = Number(m[2]);
+  const anio = Number(m[3]);
+  if (anio < 1950 || anio > 2100 || mes < 1 || mes > 12 || dia < 1) return null;
+  if (dia > new Date(Date.UTC(anio, mes, 0)).getUTCDate()) return null;
+  return `${anio}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+}
+
+/** Hoy en hora local (nunca toISOString, que es UTC y a veces cambia el día). */
+export function hoyLocal(ahora: Date = new Date()): Fecha {
+  const a = String(ahora.getFullYear()).padStart(4, '0');
+  const m = String(ahora.getMonth() + 1).padStart(2, '0');
+  const d = String(ahora.getDate()).padStart(2, '0');
+  return `${a}-${m}-${d}`;
+}
+
+export function esProximo(f: Fecha, hoy: Fecha): boolean {
+  return f >= hoy;
+}

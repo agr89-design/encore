@@ -66,7 +66,7 @@ export function resumenAnio(
 
   const idsFestival = new Set<string>();
   for (const c of delAnio) if (c.festivalId) idsFestival.add(c.festivalId);
-  for (const f of festivales) if (anioDe(f.inicio) === anio) idsFestival.add(f.id);
+  for (const f of festivales) if ((f.inicio ? anioDe(f.inicio) : f.edicion) === anio) idsFestival.add(f.id);
 
   const porMes = new Array<number>(12).fill(0);
   for (const c of delAnio) porMes[mesDe(c.fecha) - 1]++;
