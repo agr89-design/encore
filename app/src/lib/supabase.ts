@@ -15,6 +15,7 @@ export const supabase = createClient(ENV.supabaseUrl, ENV.supabaseKey, {
 });
 
 // En el móvil, refrescar el token solo con la app en primer plano.
+// El listener es de módulo (singleton) y no se elimina a propósito.
 if (Platform.OS !== 'web') {
   AppState.addEventListener('change', (estado) => {
     if (estado === 'active') supabase.auth.startAutoRefresh();

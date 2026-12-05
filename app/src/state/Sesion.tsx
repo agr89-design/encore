@@ -19,11 +19,18 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   // La sesión guardada al arrancar y los cambios posteriores (entrar, salir, refresco).
   useEffect(() => {
     let activo = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (!activo) return;
-      setSesion(data.session);
-      setLista(true);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (activo) setSesion(data.session);
+      })
+      .catch(() => {
+        // Fallo al leer el almacén (p. ej. Keystore): se trata como sin sesión.
+        if (activo) setSesion(null);
+      })
+      .finally(() => {
+        if (activo) setLista(true);
+      });
     const { data } = supabase.auth.onAuthStateChange((_evento, nueva) => {
       setSesion(nueva);
       setLista(true);
