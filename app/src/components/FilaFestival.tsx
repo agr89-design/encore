@@ -28,11 +28,8 @@ export function FilaFestival({ festival, vistos, onPress }: Props) {
           <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 11, letterSpacing: 1.5, color: COLORES.text }}>{etiqueta}</Text>
         </View>
         <Text style={{ fontFamily: FUENTES.tituloMedio, fontSize: tam, lineHeight: Math.round(tam * 1.05), color: COLORES.text, textTransform: 'uppercase' }}>{titulo}</Text>
-        <Text style={{ fontFamily: FUENTES.texto, fontSize: 13, lineHeight: 18, color: COLORES.muted }}>
-          {festival.ciudad}
-          {valorado ? ' · ' : ''}
-          {valorado ? <Text style={{ color: COLORES.accent }}>{estrellas(festival.valoracion)}</Text> : null}
-        </Text>
+        <Text style={{ fontFamily: FUENTES.texto, fontSize: 13, lineHeight: 18, color: COLORES.muted }}>{festival.ciudad}</Text>
+        {valorado ? <Text style={{ fontFamily: FUENTES.texto, fontSize: 13, lineHeight: 18, color: COLORES.accent }}>{estrellas(festival.valoracion)}</Text> : null}
       </View>
     </Pressable>
   );

@@ -23,11 +23,8 @@ export function FilaConcierto({ concierto, onPress }: Props) {
       <FotoArtista artista={concierto.artista} tamano={48} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ fontFamily: FUENTES.tituloMedio, fontSize: tam, lineHeight: Math.round(tam * 1.05), color: COLORES.text, textTransform: 'uppercase' }}>{concierto.artista}</Text>
-        <Text style={{ fontFamily: FUENTES.texto, fontSize: 13, lineHeight: 18, color: COLORES.muted }}>
-          {concierto.sala}
-          {valorado ? ' · ' : ''}
-          {valorado ? <Text style={{ color: COLORES.accent }}>{estrellas(concierto.valoracion)}</Text> : null}
-        </Text>
+        <Text style={{ fontFamily: FUENTES.texto, fontSize: 13, lineHeight: 18, color: COLORES.muted }}>{concierto.sala}</Text>
+        {valorado ? <Text style={{ fontFamily: FUENTES.texto, fontSize: 13, lineHeight: 18, color: COLORES.accent }}>{estrellas(concierto.valoracion)}</Text> : null}
       </View>
       {concierto.favorito ? <Icono nombre="corazon" tamano={22} color={COLORES.accent} /> : null}
     </Pressable>
