@@ -107,24 +107,52 @@ async function pedirJson(url: string, accept: string, origen: string): Promise<u
   return await res.json();
 }
 
-/** Foto (o null) de cada mbid pendiente. Commons solo se consulta después de Wikidata y si hay títulos. */
-async function buscarFotos(pendientes: string[]): Promise<Resultado[]> {
-  const sparql = leerSparql(
-    await pedirJson(
-      SPARQL_BASE + encodeURIComponent(consultaSparql(pendientes)),
-      'application/sparql-results+json',
-      'wikidata',
-    ),
+function esObjeto(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+/** Wikidata debe devolver results.bindings; si no, es una respuesta inesperada y no se guarda nada. */
+function sparqlValido(json: unknown): boolean {
+  return esObjeto(json) && esObjeto(json.results) && Array.isArray(json.results.bindings);
+}
+
+/** Commons devuelve muchos errores con HTTP 200 ({"error":…}); sin query.pages no hay nada que guardar. */
+function imageinfoValido(json: unknown): boolean {
+  return !esObjeto(json) ? false : !('error' in json) && esObjeto(json.query) && Array.isArray(json.query.pages);
+}
+
+/**
+ * Foto (o null) de cada mbid pendiente. Commons solo se consulta después de Wikidata y si hay títulos.
+ * `omitidos`: mbids cuyo título no vino en la respuesta de Commons (lote parcial): no se guardan.
+ */
+async function buscarFotos(pendientes: string[]): Promise<{ resultados: Resultado[]; omitidos: boolean }> {
+  const jsonSparql = await pedirJson(
+    SPARQL_BASE + encodeURIComponent(consultaSparql(pendientes)),
+    'application/sparql-results+json',
+    'wikidata',
   );
+  if (!sparqlValido(jsonSparql)) throw new Error('wikidata 200');
+  const sparql = leerSparql(jsonSparql);
   const titulos = [...new Set(sparql.values())];
-  const fotos =
-    titulos.length > 0
-      ? leerImageinfo(await pedirJson(urlImageinfo(titulos), 'application/json', 'commons'))
-      : new Map<string, FotoLimpia | null>();
-  return pendientes.map((mbid) => {
+  let fotos = new Map<string, FotoLimpia | null>();
+  if (titulos.length > 0) {
+    const jsonCommons = await pedirJson(urlImageinfo(titulos), 'application/json', 'commons');
+    if (!imageinfoValido(jsonCommons)) throw new Error('commons 200');
+    fotos = leerImageinfo(jsonCommons);
+  }
+  const resultados: Resultado[] = [];
+  let omitidos = false;
+  for (const mbid of pendientes) {
     const titulo = sparql.get(mbid);
-    return { mbid, foto: titulo ? (fotos.get(titulo) ?? null) : null };
-  });
+    if (titulo === undefined) {
+      resultados.push({ mbid, foto: null }); // no está en Wikidata o no tiene P18
+    } else if (fotos.has(titulo)) {
+      resultados.push({ mbid, foto: fotos.get(titulo) ?? null }); // null: sin foto o licencia no aceptada
+    } else {
+      omitidos = true; // Commons no devolvió esa página: se reintentará en otra carga
+    }
+  }
+  return { resultados, omitidos };
 }
 
 // ── Servidor ────────────────────────────────────────────────
@@ -147,6 +175,7 @@ Deno.serve(async (req) => {
     });
     const { data: usuario, error: errorUsuario } = await supabase.auth.getUser(token);
     if (errorUsuario || !usuario.user) return respuesta({ error: 'sin sesión' }, 401, origen);
+    const userId = usuario.user.id;
 
     // 2 · Entrada: tamaño (en bytes), JSON y forma estricta
     const declarado = Number(req.headers.get('Content-Length') ?? '0');
@@ -188,7 +217,10 @@ Deno.serve(async (req) => {
     }
     const salida = (incompleto: boolean) =>
       respuesta(
-        { fotos: [...conocidos].map(([mbid, foto]) => ({ mbid, foto })), incompleto },
+        {
+          fotos: mbids.filter((m) => conocidos.has(m)).map((mbid) => ({ mbid, foto: conocidos.get(mbid) ?? null })),
+          incompleto,
+        },
         200,
         origen,
       );
@@ -198,8 +230,9 @@ Deno.serve(async (req) => {
     // 5 · Wikidata y Commons, en serie. Si algo falla, no se guarda nada.
     // Con filas caducadas, la foto antigua se sigue sirviendo mientras tanto.
     let nuevos: Resultado[];
+    let omitidos: boolean;
     try {
-      nuevos = await buscarFotos(pendientes);
+      ({ resultados: nuevos, omitidos } = await buscarFotos(pendientes));
     } catch (e) {
       const m = e instanceof Error ? /^(wikidata|commons) (\d{3})$/.exec(e.message) : null;
       console.error('fotos-artistas', m ? m[1] : 'wikimedia', m ? Number(m[2]) : 'sin respuesta');
@@ -212,9 +245,9 @@ Deno.serve(async (req) => {
 
     // 6 · Guardar una fila por mbid pendiente («sin foto» incluida)
     const consultadaEn = new Date().toISOString();
-    const { error: errorGuardado } = await supabase.from('fotos_artistas').upsert(
+    const { error: errorGuardado } = nuevos.length === 0 ? { error: null } : await supabase.from('fotos_artistas').upsert(
       nuevos.map(({ mbid, foto }) => ({
-        user_id: usuario.user.id,
+        user_id: userId,
         artista_mbid: mbid,
         url: foto?.url ?? null,
         autor: foto?.autor ?? null,
@@ -227,7 +260,7 @@ Deno.serve(async (req) => {
     );
     if (errorGuardado) console.error('fotos-artistas', 'guardado');
     for (const { mbid, foto } of nuevos) conocidos.set(mbid, foto);
-    return salida(errorGuardado !== null);
+    return salida(errorGuardado !== null || omitidos);
   } catch {
     // Solo un mensaje fijo: nunca los mbids, el token ni el cuerpo.
     console.error('fotos-artistas error interno');

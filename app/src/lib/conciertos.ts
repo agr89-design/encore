@@ -119,6 +119,7 @@ export function nuevoAMano(
 export type FilaConciertoBD = {
   id: string;
   artista: string;
+  artista_mbid?: string | null;
   fecha: string;
   fecha_precision?: PrecisionFecha;
   sala: string | null;
@@ -139,6 +140,7 @@ export function aConcierto(f: FilaConciertoBD): Concierto & { noAsistido: boolea
   return {
     id: f.id,
     artista: f.artista,
+    artistaMbid: f.artista_mbid ?? undefined,
     fecha: f.fecha,
     fechaPrecision: f.fecha_precision === 'mes' || f.fecha_precision === 'anio' ? f.fecha_precision : undefined,
     sala: f.sala ?? '',

@@ -1,5 +1,6 @@
 import type { Concierto, Festival } from '../datos/tipos.ts';
 import { aConcierto, mensajeAlGuardar, type FilaConciertoBD, type NuevoConcierto } from './conciertos.ts';
+import { aFotoDeFila, aFotosDeFuncion, type EntradaFoto, type FotoLimpia } from './fotos.ts';
 import { supabase } from './supabase.ts';
 
 type FilaFestivalBD = {
@@ -15,7 +16,7 @@ type FilaFestivalBD = {
 };
 
 const COLUMNAS_CONCIERTO =
-  'id, artista, fecha, fecha_precision, sala, ciudad, pais, estado, valoracion, nota, favorito, festival_id, emparejado, setlistfm_url, ' +
+  'id, artista, artista_mbid, fecha, fecha_precision, sala, ciudad, pais, estado, valoracion, nota, favorito, festival_id, emparejado, setlistfm_url, ' +
   'canciones(posicion, titulo, en_encore, favorita), concierto_acompanantes(acompanantes(nombre))';
 const COLUMNAS_FESTIVAL = 'id, nombre, anio, inicio, fin, ciudad, valoracion, nota, festival_acompanantes(acompanantes(nombre))';
 
@@ -65,4 +66,26 @@ export async function crearConcierto(n: NuevoConcierto): Promise<string> {
 export async function borrarConcierto(id: string): Promise<void> {
   const { data, error } = await supabase.from('conciertos').delete().eq('id', id).select('id');
   if (error || !data || data.length !== 1) throw new Error('No se ha podido borrar. Inténtalo otra vez.');
+}
+
+/** Caché de fotos de la usuaria (RLS). Un fallo o una fila mal formada no es un error: simplemente no hay foto. */
+export async function leerFotos(): Promise<Map<string, EntradaFoto>> {
+  const mapa = new Map<string, EntradaFoto>();
+  const { data, error } = await supabase
+    .from('fotos_artistas')
+    .select('artista_mbid, url, autor, licencia, licencia_url, pagina_url, consultada_en')
+    .limit(3000);
+  if (error || !Array.isArray(data)) return mapa;
+  for (const fila of data) {
+    const f = aFotoDeFila(fila);
+    if (f) mapa.set(f.mbid, { foto: f.foto, consultadaEn: f.consultadaEn });
+  }
+  return mapa;
+}
+
+/** Pide a la función `fotos-artistas` hasta 10 mbids. `null` si falla o hay límite (429): no tiene sentido seguir. */
+export async function pedirFotos(mbids: string[]): Promise<{ mbid: string; foto: FotoLimpia | null }[] | null> {
+  const { data, error } = await supabase.functions.invoke<unknown>('fotos-artistas', { body: { mbids } });
+  if (error) return null;
+  return aFotosDeFuncion(data);
 }

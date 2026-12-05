@@ -148,6 +148,13 @@ test('nuevoAMano envía fecha_precision', () => {
   assert.equal(mes.concierto.fecha, '2023-04-01');
 });
 
+test('aConcierto pasa artista_mbid a artistaMbid', () => {
+  const m = '9c9f1380-2516-4fc9-a3e6-f9f61941d090';
+  assert.equal(aConcierto(fila({ artista_mbid: m })).artistaMbid, m);
+  assert.equal(aConcierto(fila({ artista_mbid: null })).artistaMbid, undefined);
+  assert.equal(aConcierto(fila()).artistaMbid, undefined);
+});
+
 test('aConcierto pasa la precisión solo si no es día', () => {
   assert.equal(aConcierto(fila({ fecha_precision: 'anio' })).fechaPrecision, 'anio');
   assert.equal(aConcierto(fila({ fecha_precision: 'mes' })).fechaPrecision, 'mes');
