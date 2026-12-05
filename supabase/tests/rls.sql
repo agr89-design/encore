@@ -16,6 +16,8 @@
 --   conciertos de A   c0000000-0000-0000-0000-0000000000a1 (en el festival) y …a2
 --   acompañantes de A a0000000-0000-0000-0000-0000000000a1 y …a2
 --   filas de B        f…0b, c…b1 y a…b1
+-- El concierto que A crea con crear_concierto tiene un id aleatorio: se guarda en el ajuste
+-- prueba.concierto_creado (solo dura la transacción).
 
 begin;
 
@@ -33,8 +35,8 @@ grant all on resultado to authenticated, anon;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
 
-insert into public.festivales (id, nombre, ciudad, inicio, fin, valoracion, nota)
-  values ('f0000000-0000-0000-0000-00000000000a', 'Mad Cool', 'Madrid', '2023-07-05', '2023-07-08', 4, 'Mucho calor');
+insert into public.festivales (id, nombre, ciudad, anio, inicio, fin, valoracion, nota)
+  values ('f0000000-0000-0000-0000-00000000000a', 'Mad Cool', 'Madrid', 2023, '2023-07-05', '2023-07-08', 4, 'Mucho calor');
 insert into public.conciertos (id, artista, fecha, sala, ciudad, pais, valoracion, favorito, festival_id)
   values ('c0000000-0000-0000-0000-0000000000a1', 'Florence + The Machine', '2023-07-06', 'Ifema', 'Madrid', 'España',
           4.5, true, 'f0000000-0000-0000-0000-00000000000a');
@@ -94,16 +96,77 @@ begin
     insert into resultado values ('A pone un estado desconocido', 0);
   end;
   begin
-    insert into public.festivales (nombre, inicio, fin) values ('Al revés', '2024-07-10', '2024-07-08');
+    insert into public.conciertos (artista, fecha, estado) values ('Prueba', '2024-01-01', 'proximo');
+    insert into resultado values ('A pone el estado proximo', 1);
+  exception when check_violation then
+    insert into resultado values ('A pone el estado proximo', 0);
+  end;
+  begin
+    insert into public.festivales (nombre, anio, inicio, fin) values ('Al revés', 2024, '2024-07-10', '2024-07-08');
     insert into resultado values ('A crea un festival que acaba antes de empezar', 1);
   exception when check_violation then
     insert into resultado values ('A crea un festival que acaba antes de empezar', 0);
   end;
+  -- Este sí se acepta (y se queda): festival apuntado solo con el año
+  begin
+    insert into public.festivales (nombre, anio) values ('Solo el año', 2025);
+    insert into resultado values ('A crea un festival sin días', 1);
+  exception when check_violation then
+    insert into resultado values ('A crea un festival sin días', 0);
+  end;
+  begin
+    insert into public.festivales (nombre, anio, inicio) values ('Sin fin', 2025, '2025-07-01');
+    insert into resultado values ('A crea un festival con inicio y sin fin', 1);
+  exception when check_violation then
+    insert into resultado values ('A crea un festival con inicio y sin fin', 0);
+  end;
+  begin
+    insert into public.festivales (nombre, anio, inicio, fin) values ('Otro año', 2025, '2024-07-01', '2024-07-02');
+    insert into resultado values ('A crea un festival de otro año', 1);
+  exception when check_violation then
+    insert into resultado values ('A crea un festival de otro año', 0);
+  end;
 end $$;
 
--- Tope: A llega a 3000 conciertos (ya tiene 2) y el siguiente se rechaza
+-- crear_concierto: concierto, acompañantes y setlist en una llamada. El id se guarda para buscarlo después.
+select set_config('prueba.concierto_creado', public.crear_concierto(
+  '{"artista": "Rigoberta Bandini", "fecha": "2025-07-20", "sala": "Palau Sant Jordi", "ciudad": "Barcelona",
+    "pais": "España", "setlistfm_id": "3bd6a8f0", "setlistfm_url": "https://www.setlist.fm/setlist/rigoberta-bandini/2025/x.html"}'::jsonb,
+  array['laura ', 'Pablo'],
+  '[{"titulo": "Ay mama", "en_encore": false}, {"titulo": "Perra", "en_encore": true}]'::jsonb
+)::text, true);
+
+insert into resultado select 'A crea un concierto con crear_concierto', count(*) from public.conciertos
+  where id = current_setting('prueba.concierto_creado')::uuid and emparejado = 'si'
+    and setlistfm_url = 'https://www.setlist.fm/setlist/rigoberta-bandini/2025/x.html';
+insert into resultado select 'Canciones de crear_concierto en orden', count(*) from public.canciones
+  where concierto_id = current_setting('prueba.concierto_creado')::uuid
+    and ((posicion = 1 and titulo = 'Ay mama' and not en_encore) or (posicion = 2 and titulo = 'Perra' and en_encore));
+insert into resultado select 'Acompañantes tras crear_concierto', count(*) from public.acompanantes;
+insert into resultado select 'Enlaces de crear_concierto', count(*) from public.concierto_acompanantes
+  where concierto_id = current_setting('prueba.concierto_creado')::uuid
+    and acompanante_id in ('a0000000-0000-0000-0000-0000000000a1', 'a0000000-0000-0000-0000-0000000000a2');
+
+-- Duplicados: mismo setlistfm_id, o mismo artista (con otras mayúsculas y espacios) el mismo día
+do $$
+begin
+  begin
+    perform public.crear_concierto('{"artista": "Otro", "fecha": "2025-08-01", "setlistfm_id": "3bd6a8f0"}'::jsonb, null, null);
+    insert into resultado values ('A repite el setlistfm_id', 1);
+  exception when unique_violation then
+    insert into resultado values ('A repite el setlistfm_id', 0);
+  end;
+  begin
+    perform public.crear_concierto('{"artista": "  rigoberta BANDINI ", "fecha": "2025-07-20"}'::jsonb, null, null);
+    insert into resultado values ('A repite artista y fecha', 1);
+  exception when unique_violation then
+    insert into resultado values ('A repite artista y fecha', 0);
+  end;
+end $$;
+
+-- Tope: A llega a 3000 conciertos (ya tiene 3) y el siguiente se rechaza
 insert into public.conciertos (artista, fecha)
-  select 'Relleno ' || g, date '2000-01-01' + g from generate_series(1, 2998) as g;
+  select 'Relleno ' || g, date '2000-01-01' + g from generate_series(1, 2997) as g;
 insert into resultado select 'A llega al tope de conciertos', count(*) from public.conciertos;
 do $$
 begin
@@ -125,6 +188,8 @@ insert into resultado select 'B ve acompañantes de A', count(*) from public.aco
 insert into resultado select 'B ve enlaces de concierto de A', count(*) from public.concierto_acompanantes;
 insert into resultado select 'B ve enlaces de festival de A', count(*) from public.festival_acompanantes;
 insert into resultado select 'B ve canciones de A', count(*) from public.canciones;
+insert into resultado select 'B ve el concierto creado por A', count(*) from public.conciertos
+  where id = current_setting('prueba.concierto_creado')::uuid;
 
 -- Cambiar
 with cambiado as (
@@ -172,8 +237,8 @@ insert into resultado select 'B borra canciones de A', count(*) from borrado;
 do $$
 begin
   begin
-    insert into public.festivales (user_id, nombre, inicio, fin)
-      values ('00000000-0000-0000-0000-00000000000a', 'Falso', '2024-07-01', '2024-07-02');
+    insert into public.festivales (user_id, nombre, anio, inicio, fin)
+      values ('00000000-0000-0000-0000-00000000000a', 'Falso', 2024, '2024-07-01', '2024-07-02');
     insert into resultado values ('B crea festival a nombre de A', 1);
   exception when insufficient_privilege then
     insert into resultado values ('B crea festival a nombre de A', 0);
@@ -216,8 +281,8 @@ begin
 end $$;
 
 -- B crea sus propias filas (sin problema)
-insert into public.festivales (id, nombre, inicio, fin)
-  values ('f0000000-0000-0000-0000-00000000000b', 'Primavera Sound', '2024-05-29', '2024-06-01');
+insert into public.festivales (id, nombre, anio, inicio, fin)
+  values ('f0000000-0000-0000-0000-00000000000b', 'Primavera Sound', 2024, '2024-05-29', '2024-06-01');
 insert into public.conciertos (id, artista, fecha)
   values ('c0000000-0000-0000-0000-0000000000b1', 'Arde Bogotá', '2024-10-12');
 insert into public.acompanantes (id, nombre)
@@ -278,9 +343,24 @@ begin
   end;
 end $$;
 
+-- Límite de peticiones: la tabla no se lee desde el cliente; solo cuenta consumir_limite
+do $$
+begin
+  begin
+    perform 1 from public.limite_peticiones;
+    insert into resultado values ('authenticated lee limite_peticiones', 1);
+  exception when insufficient_privilege then
+    insert into resultado values ('authenticated lee limite_peticiones', 0);
+  end;
+end $$;
+insert into resultado select 'Primera llamada a consumir_limite', public.consumir_limite(1, 60)::integer;
+insert into resultado select 'Segunda llamada a consumir_limite', public.consumir_limite(1, 60)::integer;
+
 -- ── Sin sesión (anon): no ve nada ──
 reset role;
 set local role anon;
+-- Claims de anon (sin sub): si anon pudiera ejecutar crear_concierto, fallaría con otro error y la prueba se pararía
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
 do $$
 begin
   begin
@@ -318,6 +398,12 @@ begin
     insert into resultado values ('anon lee canciones', 1);
   exception when insufficient_privilege then
     insert into resultado values ('anon lee canciones', 0);
+  end;
+  begin
+    perform public.crear_concierto('{"artista": "Anónimo", "fecha": "2025-01-01"}'::jsonb, null, null);
+    insert into resultado values ('anon ejecuta crear_concierto', 1);
+  exception when insufficient_privilege then
+    insert into resultado values ('anon ejecuta crear_concierto', 0);
   end;
 end $$;
 
@@ -365,6 +451,18 @@ begin
   if (select valor from resultado where paso = 'A crea un artista vacío') is distinct from 0 then raise exception 'FALLO: se acepta un artista vacío'; end if;
   if (select valor from resultado where paso = 'A pone un estado desconocido') is distinct from 0 then raise exception 'FALLO: se acepta un estado desconocido'; end if;
   if (select valor from resultado where paso = 'A crea un festival que acaba antes de empezar') is distinct from 0 then raise exception 'FALLO: se acepta un festival con fin anterior al inicio'; end if;
+  if (select valor from resultado where paso = 'A pone el estado proximo') is distinct from 0 then raise exception 'FALLO: se acepta el estado proximo (se calcula por fecha)'; end if;
+  if (select valor from resultado where paso = 'A crea un festival sin días') is distinct from 1 then raise exception 'FALLO: no se acepta un festival solo con el año'; end if;
+  if (select valor from resultado where paso = 'A crea un festival con inicio y sin fin') is distinct from 0 then raise exception 'FALLO: se acepta un festival con inicio y sin fin'; end if;
+  if (select valor from resultado where paso = 'A crea un festival de otro año') is distinct from 0 then raise exception 'FALLO: se acepta un festival con días de otro año'; end if;
+
+  -- crear_concierto
+  if (select valor from resultado where paso = 'A crea un concierto con crear_concierto') is distinct from 1 then raise exception 'FALLO: crear_concierto no crea el concierto emparejado y con su enlace'; end if;
+  if (select valor from resultado where paso = 'Canciones de crear_concierto en orden') is distinct from 2 then raise exception 'FALLO: crear_concierto no guarda el setlist en orden'; end if;
+  if (select valor from resultado where paso = 'Acompañantes tras crear_concierto') is distinct from 2 then raise exception 'FALLO: crear_concierto duplica acompañantes que ya existían'; end if;
+  if (select valor from resultado where paso = 'Enlaces de crear_concierto') is distinct from 2 then raise exception 'FALLO: crear_concierto no enlaza a los acompañantes'; end if;
+  if (select valor from resultado where paso = 'A repite el setlistfm_id') is distinct from 0 then raise exception 'FALLO: se acepta un setlistfm_id repetido'; end if;
+  if (select valor from resultado where paso = 'A repite artista y fecha') is distinct from 0 then raise exception 'FALLO: se acepta el mismo artista el mismo día'; end if;
 
   -- Tope
   if (select valor from resultado where paso = 'A llega al tope de conciertos') is distinct from 3000 then raise exception 'FALLO: A no llega a 3000 conciertos'; end if;
@@ -377,6 +475,7 @@ begin
   if (select valor from resultado where paso = 'B ve enlaces de concierto de A') is distinct from 0 then raise exception 'FALLO: B ve los enlaces de concierto de A'; end if;
   if (select valor from resultado where paso = 'B ve enlaces de festival de A') is distinct from 0 then raise exception 'FALLO: B ve los enlaces de festival de A'; end if;
   if (select valor from resultado where paso = 'B ve canciones de A') is distinct from 0 then raise exception 'FALLO: B ve las canciones de A'; end if;
+  if (select valor from resultado where paso = 'B ve el concierto creado por A') is distinct from 0 then raise exception 'FALLO: B ve el concierto que A creó con crear_concierto'; end if;
 
   -- B no cambia lo de A
   if (select valor from resultado where paso = 'B cambia festivales de A') is distinct from 0 then raise exception 'FALLO: B ha cambiado festivales de A'; end if;
@@ -412,6 +511,11 @@ begin
   if (select valor from resultado where paso = 'B enlaza su festival con un acompañante de A') is distinct from 0 then raise exception 'FALLO: B ha enlazado su festival con un acompañante de A'; end if;
   if (select valor from resultado where paso = 'B enlaza el festival de A con su acompañante') is distinct from 0 then raise exception 'FALLO: B ha enlazado el festival de A con su acompañante'; end if;
 
+  -- Límite de peticiones
+  if (select valor from resultado where paso = 'authenticated lee limite_peticiones') is distinct from 0 then raise exception 'FALLO: authenticated puede leer limite_peticiones'; end if;
+  if (select valor from resultado where paso = 'Primera llamada a consumir_limite') is distinct from 1 then raise exception 'FALLO: consumir_limite rechaza la primera petición'; end if;
+  if (select valor from resultado where paso = 'Segunda llamada a consumir_limite') is distinct from 0 then raise exception 'FALLO: consumir_limite deja pasar más del límite'; end if;
+
   -- anon no ve nada
   if (select valor from resultado where paso = 'anon lee festivales') is distinct from 0 then raise exception 'FALLO: anon puede leer festivales'; end if;
   if (select valor from resultado where paso = 'anon lee conciertos') is distinct from 0 then raise exception 'FALLO: anon puede leer conciertos'; end if;
@@ -419,6 +523,7 @@ begin
   if (select valor from resultado where paso = 'anon lee concierto_acompanantes') is distinct from 0 then raise exception 'FALLO: anon puede leer concierto_acompanantes'; end if;
   if (select valor from resultado where paso = 'anon lee festival_acompanantes') is distinct from 0 then raise exception 'FALLO: anon puede leer festival_acompanantes'; end if;
   if (select valor from resultado where paso = 'anon lee canciones') is distinct from 0 then raise exception 'FALLO: anon puede leer canciones'; end if;
+  if (select valor from resultado where paso = 'anon ejecuta crear_concierto') is distinct from 0 then raise exception 'FALLO: anon puede ejecutar crear_concierto'; end if;
 
   -- Cascadas
   if (select valor from resultado where paso = 'Concierto del festival borrado sigue') is distinct from 1 then raise exception 'FALLO: borrar el festival no deja su concierto suelto y de A'; end if;
@@ -428,7 +533,7 @@ begin
   if (select valor from resultado where paso = 'Acompañantes tras borrar un concierto') is distinct from 2 then raise exception 'FALLO: borrar el concierto se lleva a las personas'; end if;
 
   -- Cada paso se ha apuntado una sola vez (ninguno se ha saltado)
-  if (select count(*) from resultado) is distinct from 57 or (select count(distinct paso) from resultado) is distinct from 57 then
+  if (select count(*) from resultado) is distinct from 72 or (select count(distinct paso) from resultado) is distinct from 72 then
     raise exception 'FALLO: faltan o sobran pasos en la prueba (% apuntados)', (select count(*) from resultado);
   end if;
 
