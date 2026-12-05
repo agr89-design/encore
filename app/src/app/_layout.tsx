@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SesionProvider, useSesion } from '../state/Sesion.tsx';
 import { COLORES } from '../theme/tokens.ts';
 
 export default function RootLayout() {
@@ -16,16 +17,39 @@ export default function RootLayout() {
     Archivo_500Medium,
     Archivo_700Bold,
   });
-  if (!cargadas) return <View style={{ flex: 1, backgroundColor: COLORES.bg }} />;
+  if (!cargadas) return <Carga />;
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: COLORES.bg } }}>
+      <SesionProvider>
+        <Rutas />
+      </SesionProvider>
+    </SafeAreaProvider>
+  );
+}
+
+function Carga() {
+  return <View style={{ flex: 1, backgroundColor: COLORES.bg }} />;
+}
+
+/** Sin sesión solo existe «acceso»; con sesión, todo lo demás (incluidas las rutas dinámicas). */
+function Rutas() {
+  const { sesion, lista } = useSesion();
+  if (!lista) return <Carga />;
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: COLORES.bg } }}>
+      <Stack.Protected guard={!!sesion}>
         <Stack.Screen name="index" options={{ animation: 'none' }} />
         <Stack.Screen name="estadisticas/index" options={{ animation: 'none' }} />
         <Stack.Screen name="estadisticas/anio" options={{ animation: 'none' }} />
         <Stack.Screen name="perfil" options={{ animation: 'none' }} />
-      </Stack>
-    </SafeAreaProvider>
+        <Stack.Screen name="concierto/[id]" />
+        <Stack.Screen name="festival/[id]" />
+        <Stack.Screen name="importar" />
+      </Stack.Protected>
+      <Stack.Protected guard={!sesion}>
+        <Stack.Screen name="acceso" />
+      </Stack.Protected>
+    </Stack>
   );
 }

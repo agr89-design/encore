@@ -4,15 +4,17 @@ import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { FilaCifras } from '../components/bloques.tsx';
 import { IconoApilado } from '../components/IconoApilado.tsx';
-import { Pantalla, Texto } from '../components/ui.tsx';
+import { Boton, Pantalla, Texto } from '../components/ui.tsx';
 import { CONCIERTOS, PROXIMOS, USUARIA } from '../datos/ejemplo.ts';
 import { anioDe, tamanoTitulo } from '../lib/fechas.ts';
+import { useSesion } from '../state/Sesion.tsx';
 import { COLORES, FUENTES, MEDIDAS } from '../theme/tokens.ts';
 
 const VERSION = Constants.expoConfig?.version ?? '0.1.0';
 
 export default function Perfil() {
   const router = useRouter();
+  const { email, cerrarSesion } = useSesion();
   const [aviso, setAviso] = useState(true);
   const primerAnio = CONCIERTOS.length > 0 ? Math.min(...CONCIERTOS.map((c) => anioDe(c.fecha))) : undefined;
   const favoritos = CONCIERTOS.filter((c) => c.favorito).length;
@@ -45,13 +47,16 @@ export default function Perfil() {
       <Fila titulo="Avisarme de los próximos" subtitulo="El día antes de cada concierto" final={<Interruptor valor={aviso} etiqueta="Avisarme de los próximos" alCambiar={setAviso} />} />
 
       <Seccion titulo="Cuenta" />
-      <Fila titulo="Tu email" subtitulo="tu@correo" />
+      <Fila titulo="Tu email" subtitulo={email ?? undefined} />
       <Fila
         titulo="Sobre Encore"
         subtitulo={`Versión ${VERSION} · Setlists de setlist.fm`}
         inicio={<IconoApilado tamano={56} />}
         sinBorde
       />
+      <View style={{ marginTop: 24 }}>
+        <Boton texto="Cerrar sesión" tipo="secundario" onPress={() => void cerrarSesion()} />
+      </View>
     </Pantalla>
   );
 }
