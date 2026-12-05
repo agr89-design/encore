@@ -101,3 +101,40 @@ test('normalizarArtista', () => {
   assert.equal(normalizarArtista('Beyoncé'), 'beyonce');
   assert.equal(normalizarArtista('AC/DC!'), 'acdc');
 });
+
+test('la clave incluye el año del bloque', () => {
+  const { lineas } = prepararNota('2026\nArtista 09/01\n2027\nArtista 09/01');
+  assert.notEqual(lineas[0].clave, lineas[1].clave);
+  assert.ok(lineas[0].clave.startsWith('2026|'));
+});
+
+test('rango de fechas es dudosa con el nombre sugerido', () => {
+  const r = leerPorReglas(linea('Festival 12/06 - 14/06', 2026), HOY);
+  assert.equal(r.tipo, 'pendiente');
+  if (r.tipo === 'pendiente') {
+    assert.equal(r.motivo, 'dudosa');
+    assert.equal(r.artista, 'Festival');
+  }
+});
+
+test('el texto tras la fecha no se pierde', () => {
+  const com = (t: string) => {
+    const r = leerPorReglas(linea(t, 2026), HOY);
+    return r.tipo === 'concierto' ? r.comentario : 'no concierto';
+  };
+  assert.equal(com('Artista 09/01 Sala Apolo'), 'Sala Apolo');
+  assert.equal(com('Artista 09/01 – Entradas'), 'Entradas');
+  assert.equal(com('Artista 09/01 -Entradas'), 'Entradas');
+  assert.equal(com('Artista 09/01 (Ana) Sala Apolo'), 'Sala Apolo');
+});
+
+test('casos límite: CRLF, año de dos cifras, guion en el nombre, 9/1', () => {
+  const { lineas } = prepararNota('2026\r\nArtista 09/01\r\nOtro 10/02\r\n');
+  assert.deepEqual(lineas.map((x) => x.texto), ['Artista 09/01', 'Otro 10/02']);
+  const corto = leerPorReglas(linea('Artista 09/01/26', null), HOY);
+  assert.equal(corto.tipo, 'pendiente');
+  const blink = leerPorReglas(linea('Blink-182 12/06', 2026), HOY);
+  assert.equal(blink.tipo === 'concierto' && blink.artista, 'Blink-182');
+  const corta = leerPorReglas(linea('Artista 9/1', 2026), HOY);
+  assert.equal(corta.tipo === 'concierto' && corta.fecha, '2026-01-09');
+});

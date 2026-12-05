@@ -45,7 +45,9 @@ export function prepararNota(texto: string): { lineas: LineaNota[]; recortada: b
       break;
     }
     const recorte = t.slice(0, MAX_LARGO_LINEA);
-    lineas.push({ n: lineas.length + 1, texto: recorte, anioBloque, clave: claveLinea(recorte) });
+    const base = claveLinea(recorte);
+    const clave = (anioBloque === null ? base : `${anioBloque}|${base}`).slice(0, MAX_LARGO_LINEA);
+    lineas.push({ n: lineas.length + 1, texto: recorte, anioBloque, clave });
   }
   return { lineas, recortada };
 }
@@ -89,9 +91,11 @@ export function leerPorReglas(l: LineaNota, _hoy: Fecha): Interpretacion {
     const resto = texto.slice(dia.index + dia[0].length).trim();
     const paren = /^\(([^)]*)\)/.exec(resto);
     const acompanantes = paren ? leerAcompanantes(paren[1]) : [];
-    const tras = paren ? resto.slice(paren[0].length) : resto;
-    const coment = /^\s*-\s+(.*)$/.exec(tras);
-    const comentario = coment ? coment[1].trim().slice(0, MAX_LARGO_LINEA) || null : null;
+    const tras = (paren ? resto.slice(paren[0].length) : resto).trim();
+    // Un rango de fechas (`12/06 - 14/06`) no es un comentario: lo decide la revisión.
+    if (/^[-–—]\s*\d{1,2}\/\d{1,2}/.test(tras)) return pendiente('dudosa', nombre);
+    const textoComentario = tras.replace(/^[-–—]\s*/, '').trim();
+    const comentario = textoComentario.slice(0, MAX_LARGO_LINEA) || null;
     return { tipo: 'concierto', artista: nombre.slice(0, 200), fecha, fui, acompanantes, comentario };
   }
 
