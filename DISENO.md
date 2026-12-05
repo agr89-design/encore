@@ -51,7 +51,7 @@ Solo hay un color de acento. El modo claro queda para más adelante.
 
 ## La entrada de papel
 
-Es la firma visual de cada concierto. Desde el 05-12-2026 la acompaña la **foto del artista** (Deezer): en la ficha, encima de la entrada, y en las filas como miniatura cuadrada. Sin foto, un cuadrado con las iniciales en Big Shoulders. Papel blanco roto con muescas, el artista en letra de cartel, la fecha, la sala y el **número del concierto en tu historia**. En las listas, cada fila lleva la fecha en naranja a la izquierda. La foto propia llegará en una fase posterior.
+Es la firma visual de cada concierto. Desde el 05-12-2026 la acompaña la **foto del artista** (Wikimedia Commons, fase 3.5, con autor y licencia; Deezer se descartó por sus condiciones del 27-10-2026): en la ficha, encima de la entrada, y en las filas como miniatura cuadrada. Sin foto, un cuadrado con las iniciales en Big Shoulders. Papel blanco roto con muescas, el artista en letra de cartel, la fecha, la sala y el **número del concierto en tu historia**. En las listas, cada fila lleva la fecha en naranja a la izquierda. La foto propia llegará en una fase posterior. «Próximo» no es un estado guardado: se calcula por la fecha (hora local). Un festival puede no tener días: solo el año es obligatorio.
 
 ## Pantallas
 
@@ -82,7 +82,7 @@ Es la firma visual de cada concierto. Desde el 05-12-2026 la acompaña la **foto
 ## Cambios respecto a los bocetos
 
 - Fuera la dirección verde con crema y la serif.
-- Fuera la barra de navegación de iPhone y el botón + central. Las fotos de artistas vuelven el 05-12-2026, desde Deezer.
+- Fuera la barra de navegación de iPhone y el botón + central. Las fotos de artistas vuelven el 05-12-2026, desde Wikimedia Commons (fase 3.5; Deezer se descartó).
 - Fuera los géneros en Estadísticas (setlist.fm no los da).
 - Entran «Con quién más», el aviso de «sin emparejar» y la pantalla de importar.
 - Corregidos los datos que no cuadraban: «Yellow» en el setlist de Limp Bizkit, la numeración del setlist, la racha y los años, y la valoración de Fontaines D.C.
