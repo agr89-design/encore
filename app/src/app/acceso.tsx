@@ -61,7 +61,7 @@ export default function Acceso() {
     setOcupado(true);
     setMensaje(null);
     try {
-      const { error } = await supabase.auth.verifyOtp({ email: e, token: codigo, type: 'email' });
+      const { error } = await supabase.auth.verifyOtp({ email: e, token: limpiarCodigo(codigo), type: 'email' });
       if (error) setMensaje(mensajeAlVerificar(error));
       // Si va bien, la sesión cambia y la navegación lleva a Inicio sola.
     } catch {
@@ -122,7 +122,7 @@ export default function Acceso() {
               keyboardType="number-pad"
               autoComplete="one-time-code"
               textContentType="oneTimeCode"
-              maxLength={6}
+              maxLength={12}
               placeholder="000000"
               placeholderTextColor={COLORES.muted}
               onSubmitEditing={entrar}
