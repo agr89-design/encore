@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { COLORES, FUENTES } from '../theme/tokens.ts';
+import { COLORES, FUENTES, MEDIDAS } from '../theme/tokens.ts';
 import { Icono, type NombreIcono } from './Iconos.tsx';
 
 export type Seccion = 'inicio' | 'estadisticas' | 'perfil';
@@ -38,7 +38,7 @@ export function BarraInferior({ activa }: { activa: Seccion }) {
             accessibilityState={{ selected: actual }}
             accessibilityLabel={s.texto}
             onPress={actual ? undefined : () => router.replace(s.ruta)}
-            style={({ pressed }) => ({ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 4, opacity: pressed ? 0.7 : 1 })}
+            style={({ pressed }) => ({ flex: 1, minHeight: MEDIDAS.barra, alignItems: 'center', justifyContent: 'center', gap: 4, opacity: pressed ? 0.7 : 1 })}
           >
             <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, backgroundColor: actual ? COLORES.accent : 'transparent' }} />
             <Icono nombre={s.icono} color={color} tamano={24} />

@@ -9,10 +9,10 @@ import { COLORES, FUENTES } from '../theme/tokens.ts';
 type Estado = 'entendida' | 'festival' | 'proximo' | 'revisar';
 
 // Nota y líneas de EJEMPLO: la importación real llega en la fase 4. Aquí solo se ve el aspecto.
-const NOTA_EJEMPLO = ['Limp Bizkit - 12/09/2010 - con Dani y Laura', 'Mad Cool - 10/07/2025 - con Laura y Dani', 'Harry Styles - 31/07/2027 - con Marta', '…'].join('\n');
+const NOTA_EJEMPLO = ['Limp Bizkit - 12/09/2018 - con Dani y Laura', 'Mad Cool - 10/07/2025 - con Laura y Dani', 'Harry Styles - 31/07/2027 - con Marta', '…'].join('\n');
 
 const LINEAS_EJEMPLO: { titulo: string; detalle: string; estado: Estado }[] = [
-  { titulo: 'Limp Bizkit', detalle: '12 sep 2010 · La Riviera, Madrid · Dani, Laura', estado: 'entendida' },
+  { titulo: 'Limp Bizkit', detalle: '12 sep 2018 · La Riviera, Madrid · Dani, Laura', estado: 'entendida' },
   { titulo: 'Mad Cool 2025', detalle: '10 jul 2025 · Madrid · Laura, Dani', estado: 'festival' },
   { titulo: 'Muse', detalle: '03 jun 2019 · WiZink Center, Madrid · Laura', estado: 'entendida' },
   { titulo: 'Harry Styles', detalle: '31 jul 2027 · con Marta', estado: 'proximo' },
@@ -44,7 +44,7 @@ export default function Importar() {
       </View>
 
       <View style={{ padding: 14, backgroundColor: COLORES.surface }}>
-        <Texto variante="etiqueta" color={COLORES.text}>{`Tu nota · ${total} líneas`}</Texto>
+        <Texto variante="etiqueta" color={COLORES.text}>Tu nota · muestra</Texto>
         <Text accessibilityLabel="Texto de la nota de ejemplo, solo lectura" style={{ marginTop: 10, fontFamily: 'monospace', fontSize: 13, lineHeight: 21, color: COLORES.muted }}>
           {NOTA_EJEMPLO}
         </Text>
@@ -81,7 +81,11 @@ export default function Importar() {
       </View>
 
       <View style={{ marginTop: 18 }}>
-        <Boton texto="Guardar" tipo="principal" onPress={() => router.replace('/')} />
+        <Boton texto="Guardar" tipo="principal" onPress={() => {
+          // Inicio queda como única raíz de la pila, se entre desde Inicio o desde Perfil.
+          if (router.canDismiss()) router.dismissAll();
+          router.replace('/');
+        }} />
         <View style={{ marginTop: 10 }}>
           <Text style={{ fontFamily: FUENTES.texto, fontSize: 12, color: COLORES.muted, textAlign: 'center' }}>Las fechas futuras se guardan en Próximos</Text>
         </View>

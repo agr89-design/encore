@@ -8,7 +8,7 @@ import { FilaConcierto } from '../../components/FilaConcierto.tsx';
 import { NoEncontrado } from '../../components/NoEncontrado.tsx';
 import { Chip, Pantalla, Texto } from '../../components/ui.tsx';
 import { buscarFestival, CONCIERTOS } from '../../datos/ejemplo.ts';
-import { diasEntre, fechaCorta, textoValoracion } from '../../lib/fechas.ts';
+import { diasEntre, fechaCorta, tamanoTitulo, textoValoracion } from '../../lib/fechas.ts';
 import { COLORES, FUENTES, MEDIDAS } from '../../theme/tokens.ts';
 
 // DATOS DE EJEMPLO (fase 1): cartel inventado por día, en el orden de diasEntre.
@@ -93,6 +93,7 @@ export default function PantallaFestival() {
   const [d1, m1] = fechaCorta(festival.inicio).split(' ');
   const [d2, m2] = fechaCorta(festival.fin).split(' ');
   const rango = festival.inicio === festival.fin ? `${d1} ${m1}` : m1 === m2 ? `${d1}–${d2} ${m1}` : `${d1} ${m1} – ${d2} ${m2}`;
+  const tamFestival = tamanoTitulo(`${festival.nombre} ${festival.edicion}`, 68);
   const subtitulo = [rango, festival.ciudad.toUpperCase(), festival.acompanantes.length > 0 ? `CON ${festival.acompanantes.join(' Y ').toUpperCase()}` : null].filter(Boolean).join(' · ');
 
   return (
@@ -101,7 +102,7 @@ export default function PantallaFestival() {
       <View style={{ alignSelf: 'flex-start', backgroundColor: COLORES.accent, paddingHorizontal: 8, paddingVertical: 3 }}>
         <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 11, letterSpacing: 2, color: COLORES.onAccent }}>FESTIVAL</Text>
       </View>
-      <Text accessibilityRole="header" style={{ marginTop: 8, fontFamily: FUENTES.titulo, fontSize: 68, lineHeight: 58, color: COLORES.text, textTransform: 'uppercase' }}>
+      <Text accessibilityRole="header" style={{ marginTop: 8, fontFamily: FUENTES.titulo, fontSize: tamFestival, lineHeight: Math.round(tamFestival * 0.85), color: COLORES.text, textTransform: 'uppercase' }}>
         {`${festival.nombre}\n${festival.edicion}`}
       </Text>
       <View style={{ marginTop: 12 }}>
@@ -123,7 +124,7 @@ export default function PantallaFestival() {
         {vistos.length === 0 ? (
           <Text style={{ marginTop: 8, fontFamily: FUENTES.texto, fontSize: 14, color: COLORES.muted }}>Todavía no has apuntado ningún concierto de este festival.</Text>
         ) : (
-          vistos.map((c) => <FilaConcierto key={c.id} concierto={c} onPress={() => router.push(`/concierto/${c.id}` as never)} />)
+          vistos.map((c) => <FilaConcierto key={c.id} concierto={c} onPress={() => router.push(`/concierto/${c.id}`)} />)
         )}
       </Seccion>
 

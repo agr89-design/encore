@@ -14,6 +14,7 @@ test('colores del cartel de gira', () => {
     onAccent: '#0D0D0D',
     paper: '#F5F1E8',
     onPaper: '#0D0D0D',
+    onPaperMuted: '#5E5A55',
     paperRed: '#C2381F',
   });
 });
@@ -27,6 +28,7 @@ test('medidas: márgenes de 24 y zonas táctiles de al menos 44', () => {
   assert.equal(MEDIDAS.margen, 24);
   assert.ok(MEDIDAS.tactil >= 44);
   assert.equal(MEDIDAS.fab, 60);
+  assert.equal(MEDIDAS.barra, 56);
 });
 
 test('fuentes de títulos y de texto', () => {

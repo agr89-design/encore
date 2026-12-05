@@ -27,7 +27,7 @@ export default function Inicio() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Pantalla barra="inicio">
+      <Pantalla barra="inicio" holguraInferior={MEDIDAS.fab + 16}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
           <View style={{ flex: 1 }}>
             <Text accessibilityRole="header" style={{ fontFamily: FUENTES.titulo, fontSize: 60, lineHeight: 54, color: COLORES.text, textTransform: 'uppercase' }}>Encore</Text>
@@ -54,7 +54,7 @@ export default function Inicio() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${LINEAS_SIN_EMPAREJAR} líneas de tu nota sin emparejar. Revisar`}
-            onPress={() => router.push('/importar' as never)}
+            onPress={() => router.push('/importar')}
             style={{ marginTop: 16, minHeight: 44, paddingVertical: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: COLORES.accent, borderRadius: MEDIDAS.radio, flexDirection: 'row', alignItems: 'center', gap: 12 }}
           >
             <Text style={{ fontFamily: FUENTES.titulo, fontSize: 26, lineHeight: 28, color: COLORES.accent }}>{LINEAS_SIN_EMPAREJAR}</Text>
@@ -66,10 +66,10 @@ export default function Inicio() {
         ) : null}
 
         {siguiente ? (
-          <Pressable
-            accessibilityRole="button"
+          <View
+            accessible
             accessibilityLabel={`Próximo concierto: ${siguiente.titulo}, ${fechaCorta(siguiente.fecha)} ${siguiente.fecha.slice(0, 4)}`}
-                        style={{ marginTop: 16, padding: 16, backgroundColor: COLORES.accent, borderRadius: MEDIDAS.radio }}
+            style={{ marginTop: 16, padding: 16, backgroundColor: COLORES.accent, borderRadius: MEDIDAS.radio }}
           >
             <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 11, letterSpacing: 2, color: COLORES.onAccent }}>{`PRÓXIMO · ${fechaCorta(siguiente.fecha)} ${siguiente.fecha.slice(0, 4)}`}</Text>
             <Text style={{ fontFamily: FUENTES.titulo, fontSize: tamanoTitulo(siguiente.titulo, 40), lineHeight: Math.round(tamanoTitulo(siguiente.titulo, 40) * 1.05), color: COLORES.onAccent, textTransform: 'uppercase', marginTop: 4 }}>{siguiente.titulo}</Text>
@@ -78,7 +78,7 @@ export default function Inicio() {
                 .filter(Boolean)
                 .join(' · ')}
             </Text>
-          </Pressable>
+          </View>
         ) : null}
 
         {vista === 'historia'
@@ -90,9 +90,9 @@ export default function Inicio() {
                 </View>
                 {filas.map((fila) =>
                   fila.tipo === 'concierto' ? (
-                    <FilaConcierto key={fila.concierto.id} concierto={fila.concierto} onPress={() => router.push(`/concierto/${fila.concierto.id}` as never)} />
+                    <FilaConcierto key={fila.concierto.id} concierto={fila.concierto} onPress={() => router.push(`/concierto/${fila.concierto.id}`)} />
                   ) : (
-                    <FilaFestival key={fila.festival.id} festival={fila.festival} vistos={fila.conciertos.length} onPress={() => router.push(`/festival/${fila.festival.id}` as never)} />
+                    <FilaFestival key={fila.festival.id} festival={fila.festival} vistos={fila.conciertos.length} onPress={() => router.push(`/festival/${fila.festival.id}`)} />
                   ),
                 )}
               </View>

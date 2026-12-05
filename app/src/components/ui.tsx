@@ -75,16 +75,16 @@ export function Chip({ texto, activo, onPress, rol = 'button' }: ChipProps) {
   );
 }
 
-type PantallaProps = { children: React.ReactNode; barra?: Seccion };
+type PantallaProps = { children: React.ReactNode; barra?: Seccion; /** Espacio extra al final del scroll (p. ej. para que el botón flotante no tape la última fila). */ holguraInferior?: number };
 
 /** Fondo negro, márgenes laterales de 24, scroll y barra inferior opcional. */
-export function Pantalla({ children, barra }: PantallaProps) {
+export function Pantalla({ children, barra, holguraInferior = 0 }: PantallaProps) {
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: COLORES.bg }}>
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: MEDIDAS.margen, paddingTop: insets.top + 16, paddingBottom: 24 }}
+        contentContainerStyle={{ paddingHorizontal: MEDIDAS.margen, paddingTop: insets.top + 16, paddingBottom: 24 + holguraInferior }}
       >
         {children}
       </ScrollView>

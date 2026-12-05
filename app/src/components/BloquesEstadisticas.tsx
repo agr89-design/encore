@@ -9,8 +9,8 @@ export function PestanasEstadisticas({ actual }: { actual: 'todo' | 'anio' }) {
   const router = useRouter();
   return (
     <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
-      <Chip rol="tab" texto="Todo" activo={actual === 'todo'} onPress={() => actual !== 'todo' && router.replace('/estadisticas' as never)} />
-      <Chip rol="tab" texto="Por año" activo={actual === 'anio'} onPress={() => actual !== 'anio' && router.replace('/estadisticas/anio' as never)} />
+      <Chip rol="tab" texto="Todo" activo={actual === 'todo'} onPress={() => actual !== 'todo' && router.replace('/estadisticas')} />
+      <Chip rol="tab" texto="Por año" activo={actual === 'anio'} onPress={() => actual !== 'anio' && router.replace('/estadisticas/anio')} />
     </View>
   );
 }

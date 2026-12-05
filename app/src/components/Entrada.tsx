@@ -5,7 +5,7 @@ import { COLORES, FUENTES } from '../theme/tokens.ts';
 
 type Props = { artista: string; fecha: string; sala: string; ciudad: string; numero: number };
 
-const etiqueta = { fontFamily: FUENTES.textoFuerte, fontSize: 10, letterSpacing: 1.5, color: '#5E5A55' } as const;
+const etiqueta = { fontFamily: FUENTES.textoFuerte, fontSize: 10, letterSpacing: 1.5, color: COLORES.onPaperMuted } as const;
 const dato = { fontFamily: FUENTES.textoFuerte, fontSize: 15, lineHeight: 20, color: COLORES.onPaper } as const;
 
 /** Entrada de papel: artista, fecha, sala y el número del concierto en tu historia. */

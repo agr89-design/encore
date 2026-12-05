@@ -8,7 +8,7 @@ import { Chip, Pantalla, Texto } from '../../components/ui.tsx';
 import { CONCIERTOS, FESTIVALES, HOY } from '../../datos/ejemplo.ts';
 import type { Concierto } from '../../datos/tipos.ts';
 import { resumenAnio } from '../../lib/estadisticas.ts';
-import { anioDe, fechaCorta, textoValoracion } from '../../lib/fechas.ts';
+import { anioDe, fechaCorta, tamanoTitulo, textoValoracion } from '../../lib/fechas.ts';
 import { COLORES, FUENTES } from '../../theme/tokens.ts';
 
 const INICIALES = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
@@ -22,7 +22,7 @@ function TarjetaConcierto({ etiqueta, concierto }: { etiqueta: string; concierto
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${etiqueta}: ${concierto.artista}, ${fechaCorta(concierto.fecha)}`}
-      onPress={() => router.push(`/concierto/${concierto.id}` as never)}
+      onPress={() => router.push(`/concierto/${concierto.id}`)}
       style={{ flex: 1, minWidth: 0, minHeight: 44, borderWidth: 1, borderColor: COLORES.line2, padding: 12 }}
     >
       <Texto variante="etiqueta" tamano={10}>{etiqueta}</Texto>
@@ -86,11 +86,11 @@ export default function EstadisticasAnio() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`El mejor del año: ${r.mejor.artista}, ${textoValoracion(r.mejor.valoracion)}`}
-          onPress={() => router.push(`/concierto/${r.mejor!.id}` as never)}
+          onPress={() => router.push(`/concierto/${r.mejor!.id}`)}
           style={{ marginTop: 8, minHeight: 44, backgroundColor: COLORES.surface, borderWidth: 1, borderColor: COLORES.line2, padding: 16 }}
         >
           <Texto variante="etiqueta" tamano={10}>EL MEJOR DEL AÑO</Texto>
-          <Text style={{ marginTop: 4, fontFamily: FUENTES.titulo, fontSize: 36, lineHeight: 38, color: COLORES.text, textTransform: 'uppercase' }}>{r.mejor.artista}</Text>
+          <Text style={{ marginTop: 4, fontFamily: FUENTES.titulo, fontSize: tamanoTitulo(r.mejor.artista, 36), lineHeight: Math.round(tamanoTitulo(r.mejor.artista, 36) * 1.05), color: COLORES.text, textTransform: 'uppercase' }}>{r.mejor.artista}</Text>
           <View style={{ marginTop: 6 }}>
             <Estrellas valor={r.mejor.valoracion} tamano={20} />
           </View>

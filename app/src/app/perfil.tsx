@@ -5,6 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { IconoApilado } from '../components/IconoApilado.tsx';
 import { Pantalla, Texto } from '../components/ui.tsx';
 import { CONCIERTOS, PROXIMOS, USUARIA } from '../datos/ejemplo.ts';
+import { anioDe, tamanoTitulo } from '../lib/fechas.ts';
 import { COLORES, FUENTES, MEDIDAS } from '../theme/tokens.ts';
 
 const VERSION = Constants.expoConfig?.version ?? '0.1.0';
@@ -12,7 +13,7 @@ const VERSION = Constants.expoConfig?.version ?? '0.1.0';
 export default function Perfil() {
   const router = useRouter();
   const [aviso, setAviso] = useState(true);
-  const primerAnio = CONCIERTOS.length > 0 ? Math.min(...CONCIERTOS.map((c) => Number(c.fecha.slice(0, 4)))) : undefined;
+  const primerAnio = CONCIERTOS.length > 0 ? Math.min(...CONCIERTOS.map((c) => anioDe(c.fecha))) : undefined;
   const favoritos = CONCIERTOS.filter((c) => c.favorito).length;
   const cifras = [
     { numero: CONCIERTOS.length, etiqueta: 'Vistos', completa: 'Conciertos' },
@@ -26,7 +27,7 @@ export default function Perfil() {
           <Text style={{ fontFamily: FUENTES.titulo, fontSize: 60, lineHeight: 66, color: COLORES.onAccent }}>{USUARIA.nombre.charAt(0).toUpperCase()}</Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Text accessibilityRole="header" style={{ fontFamily: FUENTES.titulo, fontSize: 52, lineHeight: 50, color: COLORES.text, textTransform: 'uppercase' }}>{USUARIA.nombre}</Text>
+          <Text accessibilityRole="header" style={{ fontFamily: FUENTES.titulo, fontSize: tamanoTitulo(USUARIA.nombre, 52), lineHeight: Math.round(tamanoTitulo(USUARIA.nombre, 52) * 0.96), color: COLORES.text, textTransform: 'uppercase' }}>{USUARIA.nombre}</Text>
           {primerAnio ? <Texto variante="secundario">{`En directo desde ${primerAnio}`}</Texto> : null}
         </View>
       </View>
@@ -41,7 +42,7 @@ export default function Perfil() {
       </View>
 
       <Seccion titulo="Tus datos" />
-      <Fila titulo="Importar de tu nota" subtitulo="Pega el texto de Google Keep" onPress={() => router.push('/importar' as never)} />
+      <Fila titulo="Importar de tu nota" subtitulo="Pega el texto de Google Keep" onPress={() => router.push('/importar')} />
       <Fila titulo="Exportar una copia" subtitulo="Próximamente" />
 
       <Seccion titulo="Preferencias" />

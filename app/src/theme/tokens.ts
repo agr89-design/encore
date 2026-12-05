@@ -12,6 +12,8 @@ export const COLORES = {
   onAccent: '#0D0D0D',
   paper: '#F5F1E8',
   onPaper: '#0D0D0D',
+  /** Texto secundario sobre papel (etiquetas de la entrada). */
+  onPaperMuted: '#5E5A55',
   paperRed: '#C2381F',
 } as const;
 
@@ -29,4 +31,6 @@ export const MEDIDAS = {
   radio: 2,
   botonAlto: 52,
   fab: 60,
+  /** Alto mínimo de la barra inferior (sin el margen de seguridad). */
+  barra: 56,
 } as const;

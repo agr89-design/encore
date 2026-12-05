@@ -66,7 +66,7 @@ export default function FichaConcierto() {
       {festival ? (
         <Pressable
           accessibilityRole="link"
-          onPress={() => router.push(`/festival/${festival.id}` as never)}
+          onPress={() => router.push(`/festival/${festival.id}`)}
           style={{ marginTop: 14, minHeight: MEDIDAS.tactil, justifyContent: 'center' }}
         >
           <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 14, letterSpacing: 1, color: COLORES.text, textTransform: 'uppercase' }}>
