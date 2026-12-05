@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  anioDe,
+  diasEntre,
+  estrellas,
+  fechaCorta,
+  fechaLarga,
+  mesDe,
+  tamanoTitulo,
+  textoValoracion,
+} from './fechas.ts';
+
+test('fechaCorta', () => {
+  assert.equal(fechaCorta('2025-09-12'), '12 SEP');
+  assert.equal(fechaCorta('2025-01-01'), '1 ENE');
+  assert.equal(fechaCorta('2025-12-31'), '31 DIC');
+});
+
+test('anioDe y mesDe', () => {
+  assert.equal(anioDe('2025-12-31'), 2025);
+  assert.equal(mesDe('2025-12-31'), 12);
+  assert.equal(mesDe('2025-01-05'), 1);
+});
+
+test('diasEntre incluye ambos extremos y cruza meses y años', () => {
+  assert.deepEqual(diasEntre('2026-07-09', '2026-07-11'), ['2026-07-09', '2026-07-10', '2026-07-11']);
+  assert.deepEqual(diasEntre('2026-07-09', '2026-07-09'), ['2026-07-09']);
+  assert.deepEqual(diasEntre('2025-12-31', '2026-01-01'), ['2025-12-31', '2026-01-01']);
+  assert.deepEqual(diasEntre('2024-02-28', '2024-03-01'), ['2024-02-28', '2024-02-29', '2024-03-01']);
+  assert.deepEqual(diasEntre('2026-07-11', '2026-07-09'), []);
+});
+
+test('fechaLarga', () => {
+  assert.equal(fechaLarga('2025-09-12'), '12 de septiembre de 2025');
+  assert.equal(fechaLarga('2025-01-01'), '1 de enero de 2025');
+});
+
+test('textoValoracion y estrellas', () => {
+  assert.equal(textoValoracion(4), '4 de 5');
+  assert.equal(textoValoracion(undefined), 'Sin valorar');
+  assert.equal(estrellas(3), '★★★☆☆');
+  assert.equal(estrellas(5), '★★★★★');
+  assert.equal(estrellas(undefined), '');
+});
+
+test('tamanoTitulo', () => {
+  assert.equal(tamanoTitulo('Jungle', 56), 56);
+  assert.equal(tamanoTitulo('123456789012', 56), 56);
+  const largo = tamanoTitulo('King Gizzard & The Lizard Wizard', 56);
+  assert.ok(largo >= 56 * 0.55);
+  assert.ok(largo < 56);
+  assert.ok(Number.isInteger(largo));
+  assert.equal(tamanoTitulo('x'.repeat(500), 56), Math.round(56 * 0.55));
+  assert.equal(tamanoTitulo('x'.repeat(24), 56), 31);
+});
