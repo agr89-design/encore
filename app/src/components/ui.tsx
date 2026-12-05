@@ -25,14 +25,16 @@ export function Titular({ children }: { children: React.ReactNode }) {
   );
 }
 
-type BotonProps = { texto: string; tipo: 'principal' | 'secundario'; onPress?: () => void };
+type BotonProps = { texto: string; tipo: 'principal' | 'secundario'; onPress?: () => void; desactivado?: boolean };
 
-export function Boton({ texto, tipo, onPress }: BotonProps) {
+export function Boton({ texto, tipo, onPress, desactivado = false }: BotonProps) {
   const principal = tipo === 'principal';
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={texto}
+      accessibilityState={{ disabled: desactivado }}
+      disabled={desactivado}
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: MEDIDAS.botonAlto,
@@ -43,7 +45,7 @@ export function Boton({ texto, tipo, onPress }: BotonProps) {
         backgroundColor: principal ? COLORES.accent : 'transparent',
         borderWidth: principal ? 0 : 2,
         borderColor: COLORES.text,
-        opacity: pressed ? 0.8 : 1,
+        opacity: desactivado ? 0.4 : pressed ? 0.8 : 1,
       })}
     >
       <Text style={{ fontFamily: FUENTES.textoFuerte, fontSize: 15, letterSpacing: 1.5, textTransform: 'uppercase', color: principal ? COLORES.onAccent : COLORES.text }}>{texto}</Text>

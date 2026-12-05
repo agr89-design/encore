@@ -112,7 +112,7 @@ export default function Inicio() {
               </View>
             ))}
       </Pantalla>
-      <BotonFlotante accessibilityLabel="Añadir concierto o festival" />
+      <BotonFlotante accessibilityLabel="Añadir concierto o festival" onPress={() => router.push('/anadir')} />
     </View>
   );
 }
