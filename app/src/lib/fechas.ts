@@ -54,12 +54,13 @@ export function diasEntre(inicio: Fecha, fin: Fecha): Fecha[] {
 }
 
 export function textoValoracion(v?: number): string {
-  return v === undefined ? 'Sin valorar' : `${v} de 5`;
+  return v === undefined ? 'Sin valorar' : `${String(v).replace('.', ',')} de 5`;
 }
 
 export function estrellas(v?: number): string {
   if (v === undefined) return '';
-  return '★'.repeat(v) + '☆'.repeat(5 - v);
+  const llenas = Math.floor(Math.min(5, Math.max(0, v))); // acotado a [0, 5]; la media estrella llega en la fase 5
+  return '★'.repeat(llenas) + '☆'.repeat(5 - llenas);
 }
 
 export function tamanoTitulo(texto: string, base: number): number {

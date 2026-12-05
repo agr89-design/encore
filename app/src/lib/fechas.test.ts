@@ -60,3 +60,14 @@ test('tamanoTitulo', () => {
   assert.equal(tamanoTitulo('x'.repeat(500), 56), Math.round(56 * 0.55));
   assert.equal(tamanoTitulo('x'.repeat(24), 56), 31);
 });
+
+test('estrellas no pasa de 5 ni baja de 0', () => {
+  assert.equal(estrellas(7), '★★★★★');
+  assert.equal(estrellas(-1), '☆☆☆☆☆');
+  assert.equal(estrellas(4.5), '★★★★☆'); // la media estrella se dibuja en la fase 5
+});
+
+test('textoValoracion con medias estrellas', () => {
+  assert.equal(textoValoracion(4.5), '4,5 de 5');
+  assert.equal(textoValoracion(4), '4 de 5');
+});

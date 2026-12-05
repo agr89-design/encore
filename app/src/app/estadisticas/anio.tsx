@@ -9,13 +9,14 @@ import { Chip, Pantalla, Texto } from '../../components/ui.tsx';
 import { CONCIERTOS, FESTIVALES, HOY } from '../../datos/ejemplo.ts';
 import type { Concierto } from '../../datos/tipos.ts';
 import { resumenAnio } from '../../lib/estadisticas.ts';
-import { anioDe, fechaCorta, tamanoTitulo, textoValoracion } from '../../lib/fechas.ts';
+import { fechaCorta, tamanoTitulo, textoValoracion } from '../../lib/fechas.ts';
+import { anioInicial, aniosConHistoria } from '../../lib/pantallas.ts';
 import { COLORES, FUENTES } from '../../theme/tokens.ts';
 
 const INICIALES = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 const MESES_LARGOS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
-const ANIOS = [...new Set(CONCIERTOS.map((c) => anioDe(c.fecha)).filter((a) => a <= anioDe(HOY)))].sort((a, b) => b - a);
+const ANIOS = aniosConHistoria(CONCIERTOS, HOY);
 
 function TarjetaConcierto({ etiqueta, concierto }: { etiqueta: string; concierto: Concierto }) {
   const router = useRouter();
@@ -35,7 +36,7 @@ function TarjetaConcierto({ etiqueta, concierto }: { etiqueta: string; concierto
 
 export default function EstadisticasAnio() {
   const router = useRouter();
-  const [anio, setAnio] = useState<number>(ANIOS[0] ?? anioDe(HOY));
+  const [anio, setAnio] = useState<number>(anioInicial(ANIOS, HOY));
   const r = resumenAnio(CONCIERTOS, FESTIVALES, anio);
   const maximo = Math.max(...r.porMes);
   const mesTop = maximo > 0 ? r.porMes.lastIndexOf(maximo) : -1;

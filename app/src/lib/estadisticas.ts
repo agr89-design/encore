@@ -43,7 +43,7 @@ export function ranking<T>(items: T[], clave: (x: T) => string | string[], limit
   }
   return [...cuenta.entries()]
     .map(([nombre, total]) => ({ nombre, total }))
-    .sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre))
+    .sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre, 'es'))
     .slice(0, limite);
 }
 

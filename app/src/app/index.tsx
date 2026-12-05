@@ -10,6 +10,7 @@ import { Chip, Pantalla, Texto } from '../components/ui.tsx';
 import { CONCIERTOS, FESTIVALES, LINEAS_SIN_EMPAREJAR, PROXIMOS } from '../datos/ejemplo.ts';
 import { anioDe, fechaCorta, tamanoTitulo } from '../lib/fechas.ts';
 import { historiaPorAnio } from '../lib/historia.ts';
+import { primerAnio as primerAnioDe, proximosOrdenados } from '../lib/pantallas.ts';
 import { COLORES, FUENTES, MEDIDAS } from '../theme/tokens.ts';
 
 type Vista = 'historia' | 'proximos';
@@ -22,9 +23,9 @@ export default function Inicio() {
   const router = useRouter();
   const [vista, setVista] = useState<Vista>('historia');
   const historia = useMemo(() => historiaPorAnio(CONCIERTOS, FESTIVALES), []);
-  const proximos = useMemo(() => [...PROXIMOS].sort((a, b) => a.fecha.localeCompare(b.fecha)), []);
+  const proximos = useMemo(() => proximosOrdenados(PROXIMOS), []);
   const siguiente = proximos[0];
-  const primerAnio = historia.length > 0 ? historia[historia.length - 1].anio : undefined;
+  const primerAnio = primerAnioDe(historia);
 
   return (
     <View style={{ flex: 1 }}>

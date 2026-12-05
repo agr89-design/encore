@@ -126,3 +126,8 @@ test('festivalFavorito: más ediciones; empate, la más reciente', () => {
   assert.deepEqual(festivalFavorito([f('A', 2025), f('B', 2021)]), { nombre: 'A', ediciones: 1 });
   assert.equal(festivalFavorito([]), null);
 });
+
+test('ranking desempata con orden español (ñ va tras n)', () => {
+  const r = ranking(['Ñaco', 'Nz'], (x) => x, 5);
+  assert.deepEqual(r.map((e) => e.nombre), ['Nz', 'Ñaco']);
+});
