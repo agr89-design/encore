@@ -47,7 +47,10 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       lista,
       email: sesion?.user.email ?? null,
       cerrarSesion: async () => {
-        await supabase.auth.signOut();
+        // Sin conexión o con error del servidor, signOut global no borra la sesión local:
+        // en ese caso se cierra solo en este dispositivo.
+        const { error } = await supabase.auth.signOut();
+        if (error) await supabase.auth.signOut({ scope: 'local' });
       },
     }),
     [sesion, lista],

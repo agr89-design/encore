@@ -32,7 +32,10 @@ function esRed(error: { status?: number }): boolean {
   return !error.status;
 }
 
-/** Mensaje tras pedir el código: igual exista o no el email, para no revelar quién tiene acceso. */
+/**
+ * Mensaje tras pedir el código: la app muestra el mismo exista o no el email. La respuesta de la API
+ * sí puede variar (con el registro cerrado, un email desconocido devuelve error); es un límite de Supabase.
+ */
 export function mensajeAlPedir(error: { status?: number } | null): string {
   if (!error) return MENSAJES.codigoEnviado;
   if (error.status === 429) return MENSAJES.demasiados;
